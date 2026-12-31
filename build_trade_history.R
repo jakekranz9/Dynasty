@@ -29,6 +29,7 @@ if (startsWith(username, "PUT_")) {
     if (length(trades) > 20000) {
       years <- vapply(trades, function(t) as.numeric(t[[2]]), numeric(1))
       trades <<- trades[order(-years)][1:20000]
+      seen <<- vapply(trades, function(t) t[[1]], character(1))
     }
     json <- toJSON(list(done = as.list(done), trades = trades), auto_unbox = TRUE)
     writeLines(paste0("window.DYNASTY_PAST=", json, ";"), "trade_history.js")
@@ -49,7 +50,11 @@ if (startsWith(username, "PUT_")) {
         for (t in moves) {
           if (!identical(t$type, "trade") || !identical(t$status, "complete")) next
           if (length(t$roster_ids) != 2 || length(t$waiver_budget) > 0) next
-          if (t$transaction_id %in% seen) next
+          at <- match(t$transaction_id, seen)
+          if (!is.na(at)) {  # saved before dates were kept: add it now
+            if (length(trades[[at]]) < 6) trades[[at]][[6]] <<- t$status_updated
+            next
+          }
           when <- as.POSIXlt(t$status_updated / 1000, origin = "1970-01-01", tz = "UTC")
           year <- when$year + 1900 - (when$mon < 8)  # September starts a new season
           sides <- lapply(t$roster_ids, function(rid) {
@@ -60,7 +65,7 @@ if (startsWith(username, "PUT_")) {
           })
           if (length(sides[[1]]) == 0 || length(sides[[2]]) == 0) next
           seen <<- c(seen, t$transaction_id)
-          trades[[length(trades) + 1]] <<- list(t$transaction_id, year, sf, sides[[1]], sides[[2]])
+          trades[[length(trades) + 1]] <<- list(t$transaction_id, year, sf, sides[[1]], sides[[2]], t$status_updated)
         }
       }
       prev <- league$previous_league_id
