@@ -76,7 +76,7 @@ season_stats <- function(season) {
   out <- out |> left_join(expected, by = "id") |> left_join(luck, by = "Team")
   # Where the NFL drafted each player, for the career value chart
   draft <- ids_all |> filter(!is.na(gsis_id)) |>
-    select(id = gsis_id, any_of(c("Draft year" = "draft_year", "Draft pick" = "draft_pick")))
+    select(id = gsis_id, any_of(c("Draft year" = "draft_year", "Draft pick" = "draft_ovr")))
   out <- out |> left_join(draft, by = "id")
   out <- out |> arrange(desc(`PPR points`)) |> rename(ID = id) |> relocate(ID, .after = position) |>
     mutate(across(where(is.numeric), r))
