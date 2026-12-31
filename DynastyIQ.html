@@ -703,21 +703,30 @@ if(preN>=MIN_TRADES){prior=Math.round(pre.v.get(sid));if(d)pts.shift();pts.unshi
 // Past seasons work backwards from today's value: worth more when younger, then up or down with how he scored that year
 const sc=+cfg.ppr+(p.p=='TE'?+cfg.tep:0),season_=y=>{const x=yearStats[y]?.raw[sid];return x?.gp?{gp:x.gp,ppg:((x.pts_std||0)+sc*(x.rec||0))/x.gp,use:((x.rec_tgt||0)+(x.rush_att||0)+(x.pass_att||0))/x.gp}:null};
 const cur=season_(now),base=cur?.gp>=6?cur:season_(now-1)||cur,ref=base?.ppg;
-for(let y=first;y<now;y++){const T=solve(y),count=T?.n.get(sid)||0;
-if(count>=MIN_TRADES){pts.push({year:y,age:age(y)+.5,v:Math.round(T.v.get(sid)),label:`After ${y}`,kind:'past',trades:count});continue}
-const x=season_(y);if(!x||!ref)continue;
+let proven=0;for(let y=first;y<now;y++){const T=solve(y),count=T?.n.get(sid)||0;
+const x=season_(y),traded=count>=MIN_TRADES?T.v.get(sid):null;
+if(!x||!ref){if(traded!=null)pts.push({year:y,age:age(y)+.5,v:Math.round(traded),label:`After ${y}`,kind:'past',trades:count});continue}
 const younger=Math.min(1.8,outlook(p.p,age(y)+.5)/(outlook(p.p,p.age)||1));
 // a short season says little, and an elite young player holds his value through a down year
 const limit=r=>Math.max(.3,Math.min(1.35,r)),scoring=limit(x.ppg/ref),usage=x.use&&base.use?limit(x.use/base.use):scoring;
 // mostly scoring, partly how often the ball came his way; missed games take up to 20% off
-let made=(x.gp<6?.9:.7*scoring+.3*usage)*(x.gp<13?.8+.2*x.gp/13:1);if(age(y)<=25&&p.v>=750)made=Math.max(made,.85);
-let v=p.v*younger*made;
+// weak seasons cost more than a straight line: half the production is worth far less than half the price
+const form=x.gp<6?.9:.7*scoring+.3*usage;let made=(form<1?form**1.8:form)*(x.gp<13?.8+.2*x.gp/13:1);if(age(y)<=25&&p.v>=750)made=Math.max(made,.85);
+// youth only lifts a season that was good enough to build hope on
+let v=p.v*(form<.8?Math.min(1.15,younger):younger)*made;
 // as a rookie, where he was drafted still counted
 // after a full, strong rookie season the draft slot matters less
 if(y==first&&prior!=null){const keep=v>prior&&x.gp>=14?.25:.5;v=v*(1-keep)+prior*keep}
-pts.push({year:y,age:age(y)+.5,v:Math.round(Math.min(1000,v)),label:`After ${y}`,kind:'past'})}
+// Consistency counts: value builds with each strong season (one is promising, three or more is proven), while youth adds a little
+if(x.gp>=12&&x.ppg>=.8*ref){proven++;const target=p.v*[.88,.99,1.06][Math.min(proven,3)-1]*Math.max(.9,Math.min(1.08,younger))*Math.max(.85,Math.min(1.1,x.ppg/ref));v=Math.min(1000,.35*v+.65*target)}
+// Draft hype fades over a few years: a high pick keeps some of his price while people still expect a breakout
+const drafted=d?draftValue(p,d.pick):0;v=Math.max(v,drafted*([.85,.65,.45,.25][y-first]||0));
+// A handful of trades is noisy and undersells stars (they rarely move one for one), so trades only nudge the estimate
+v=Math.min(1000,v);if(traded!=null){const w=count/(count+40);v=v*(1-w)+traded*w}
+pts.push({year:y,age:age(y)+.5,v:Math.round(v),label:`After ${y}`,kind:'past',...(traded!=null&&{trades:count})})}
 pts.push({year:now,age:p.age,v:Math.round(p.v),label:'Today',kind:'now'});
-const at=outlook(p.p,p.age)||1;for(let k=1;k<=4;k++){const v=Math.min(1000,p.v*outlook(p.p,p.age+k)/at*.93**Math.max(0,p.age+k-Math.max(p.age,OLD[p.p][0])));pts.push({year:now+k,age:p.age+k,v:Math.round(v),label:`Projected ${now+k}`,kind:'next'})}
+// elite players tend to age later than the rest
+const late=p.v>=750?2:0,at=outlook(p.p,p.age-late)||1;for(let k=1;k<=4;k++){const v=Math.min(1000,p.v*outlook(p.p,p.age+k-late)/at*.93**Math.max(0,p.age+k-late-Math.max(p.age-late,OLD[p.p][0])));pts.push({year:now+k,age:p.age+k,v:Math.round(v),label:`Projected ${now+k}`,kind:'next'})}
 return pts}
 function careerBox(p){if(typeof p.age!='number')return '';const list=[p,...cmp.map(by).filter(x=>x&&x!=p)],missing=needYears(list);loadYears(missing);
 const picker=`<p><input list="allp" data-cmp placeholder="Compare with a player" aria-label="Compare with a player"> ${list.slice(1).map(x=>`<button data-uncmp="${x.id}">Remove ${esc(x.n)}</button>`).join(' ')}</p>`;
@@ -728,11 +737,11 @@ const ticks=[...new Set(series.flat().map(q=>Math.floor(X(q))))].sort((a,b)=>a-b
 const paths=series.map((pts,i)=>{const n=pts.findIndex(q=>q.kind=='now');return line(pts.slice(0,n+1),i)+line(pts.slice(n),i,true)+pts.map(q=>`<circle cx="${px(q)}" cy="${py(q.v)}" r="${q.kind=='now'?6:3.5}" fill="${LINES[i]}"/><circle cx="${px(q)}" cy="${py(q.v)}" r="11" fill="transparent" style="cursor:pointer" data-tip="${esc(list[i].n)} · ${q.kind=='now'?'Today':q.draft?q.label:q.year+(q.kind=='next'?' (projected)':'')}: ${q.v}${q.trades?' · from '+q.trades+' trades':''}"/>`).join('')}).join('');
 const note=missing.length?`<p><small>${careerFail?'Could not load past seasons from Sleeper.':'Loading past seasons…'}</small></p>`:'';
 const used=series[0].filter(q=>q.trades).map(q=>`${q.label.replace('After ','')}: ${q.trades}`);
-const tradeBar=used.length?`<p><small>Points for ${esc(p.n)} built from real trades (${used.join(', ')}).</small></p>`:'';
+const tradeBar=used.length?`<p><small>Points for ${esc(p.n)} also use real trades from these seasons (${used.join(', ')} trades).</small></p>`:'';
 return `${picker}${tradeBar}${note}<svg class="career" viewBox="0 0 612 235" style="width:100%;height:auto" role="img" aria-label="Career value">${grid}${ticks}${paths}</svg>
 <p>${list.map((x,i)=>`<span style="color:${LINES[i]}">●</span> ${esc(x.n)}`).join(' &nbsp; ')}</p>
 <div class="scroll"><table><tr><th>Player<th>${draftInfo(p)?'Drafted':'First season'}<th>Peak<th>Today<th>In 2 years<th>In 4 years</tr>${series.map((pts,i)=>{const past=pts.filter(q=>q.kind!='next'),next=pts.filter(q=>q.kind=='next');return `<tr><td>${esc(list[i].n)}<td>${past[0].v}<td>${Math.max(...past.map(q=>q.v))}<td>${Math.round(list[i].v)}<td>${next[1].v}<td>${next[3].v}</tr>`}).join('')}</table></div>
-<p><small>Solid line: a season with at least ${MIN_TRADES} past trades of him is priced from those trades; other seasons are estimated backwards from his value today, using how old he was, how he scored, how much he was used and how many games he missed. Dashed line: a rough projection from the age curve, which cannot foresee injuries or role changes.</small></p>`}
+<p><small>Solid line: past seasons are estimated backwards from his value today, using how old he was, how he scored, how much he was used and how many games he missed. A season with at least ${MIN_TRADES} past trades of him is also nudged toward what those trades suggest. Value builds as a player strings together strong seasons, then eases off with age. Where he was drafted holds some value in his early years. Hype that did not show up in the draft, stats or trades is not captured. Dashed line: a rough projection from the age curve, which cannot foresee injuries or role changes.</small></p>`}
 // Instant value label for the chart dots (hover, or tap on a phone)
 const tip=document.body.appendChild(document.createElement('div'));
 tip.style.cssText='position:fixed;display:none;z-index:50;pointer-events:none;white-space:nowrap;padding:6px 10px;border-radius:8px;background:#fff;color:#0d1120;font-size:13px;font-weight:600;box-shadow:0 4px 14px #0008';
