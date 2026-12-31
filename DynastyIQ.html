@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DynastyIQ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 120'%3E%3Cg transform='rotate(-32 70 60)'%3E%3Cpath d='M6 60C28 14 112 14 134 60 112 106 28 106 6 60z' fill='%235b8cff'/%3E%3Cpath d='M42 68L60 52l18 12 22-20' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='42' cy='68' r='7'/%3E%3Ccircle cx='60' cy='52' r='7'/%3E%3Ccircle cx='78' cy='64' r='7'/%3E%3Ccircle cx='100' cy='44' r='7'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<meta name="claude:search" content="A dynasty fantasy football prototype with player values, advanced stats, Buy Hold Sell voting, a trade calculator and a roster gap analyzer. Loads current NFL players from Sleeper.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#141b30;--ink:#e8ecf8;--mute:#9aa5c4;--line:#27314f;--turf:#5b8cff;--on:#0b1020;--flag:#ffc247;--bad:#ff7a7a;--good:#4fd08a;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:16px}
+h1,h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;margin:.6em 0 .3em;line-height:1.1}h1{font-size:2.6rem}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:4px solid var(--flag);padding-bottom:8px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 10px;max-width:100%}
+button{cursor:pointer}button.on{background:var(--turf);color:var(--on);border-color:var(--turf)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card)}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.box{flex:1 1 250px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}
+.bar{position:relative;height:12px;background:var(--line);margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--turf)}.bar b{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--flag)}
+small{color:var(--mute)}.bad{color:var(--bad)}textarea{width:100%;box-sizing:border-box}
+td.lo{background:rgba(214,57,43,.30)}td.mid{background:rgba(232,180,0,.30)}td.hi{background:rgba(40,160,80,.32)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.cards button.card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+.cards button.card.lo{border-color:var(--bad)}.cards button.card.open{outline:2px solid var(--turf)}
+.card .rank{font-size:2.6rem;font-weight:700;line-height:1}.card.hi .rank,.card.hi strong{color:var(--turf)}.card.lo .rank,.card.lo strong{color:var(--bad)}.card.mid strong{color:var(--flag)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+h1{margin:.2em 0}button.brand{background:none;border:0;padding:0;font:inherit;color:var(--ink)}
+nav{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:6px;gap:6px}nav:empty{display:none}
+nav button{border-radius:999px;padding:6px 9px;background:transparent;font-size:.86rem;white-space:nowrap;flex:1 0 auto}nav button.on{background:var(--turf)}
+button{border-radius:8px;transition:border-color .15s,transform .15s}button:hover{border-color:var(--turf)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--turf);outline-offset:2px}
+select,input,textarea{border-radius:8px}.box,.scroll{border-radius:14px}.box{padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.scroll{border:1px solid var(--line)}tr:hover td{box-shadow:inset 0 0 0 999px rgba(127,140,180,.08)}th{font-size:.85rem;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.bar{border-radius:99px;overflow:hidden}
+.card.hi .rank,.card.hi strong{color:var(--good)}
+.hero{padding:34px 28px;border-radius:18px;border:1px solid var(--line);background:radial-gradient(circle at 85% 0,color-mix(in srgb,var(--turf) 30%,transparent),transparent 60%),var(--card);margin:8px 0 16px}
+.hero h2{font-size:2.4rem;margin:0 0 6px}.hero p{margin:0;color:var(--mute);max-width:34em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:16px}
+.tiles button{display:flex;gap:14px;align-items:flex-start;text-align:left;padding:18px;border-radius:16px}.tiles button:hover{transform:translateY(-2px)}
+.tiles svg{flex:none;width:30px;height:30px;stroke:var(--turf);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tiles b{display:block;font:700 1.45rem 'Barlow Condensed',Impact,sans-serif}.tiles span span{color:var(--mute);font-size:.95rem}
+.tiles~.box{margin-bottom:12px}
+.tiles{grid-template-columns:repeat(12,minmax(0,1fr))}.tiles button{grid-column:span 3}.tiles button:nth-child(n+5){grid-column:span 4}
+@media(max-width:800px){.tiles button,.tiles button:nth-child(n+5){grid-column:span 12}}
+.box.vote{max-width:420px;margin:0 auto;text-align:center}.choices{display:flex;gap:10px}.choices button{flex:1;padding:14px;font-weight:600}.voted{text-align:center}
+.pick{border-top:1px solid var(--line);padding:10px 0}.pick p{margin:2px 0}.tag{float:right;font-size:.8rem;border:1px solid var(--turf);color:var(--turf);border-radius:99px;padding:1px 10px}h4{margin:14px 0 4px;font-size:1.1rem}h4 small{font-weight:400;font-size:.85rem}
+.brand .logo{width:34px;height:29px;vertical-align:-5px;margin-right:6px}.brand b,.brand span b{color:#5b8cff}.logo.big{width:120px;height:103px}
+a.pl{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}a.pl:hover{text-decoration-color:var(--turf)}.bigv{font-size:2.4rem}.box+.box,.box+h3{margin-top:12px}.tilesstat{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.stat strong{display:block;font-size:1.2rem}
+.up,.down{font-weight:600;white-space:nowrap}.up{color:#3ecf7a}.down{color:#ff6b5e}.flat{opacity:.55}
+</style></head><body><main>
+<div class="top"><h1><button class="brand" data-t="home" aria-label="DynastyIQ home"><svg class="logo" viewBox="0 0 140 120" aria-hidden="true"><g transform="rotate(-32 70 60)"><path d="M6 60C28 14 112 14 134 60 112 106 28 106 6 60z" fill="#5b8cff"/><path d="M42 68L60 52l18 12 22-20" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g fill="#ffffff"><circle cx="42" cy="68" r="7"/><circle cx="60" cy="52" r="7"/><circle cx="78" cy="64" r="7"/><circle cx="100" cy="44" r="7"/></g></g></svg><span>Dynasty<b>IQ</b></span></button></h1><small id="note">Loading current NFL players…</small></div>
+<nav id="nav"></nav><div id="view"></div>
+</main>
+<script src="trade_history.js"></script>
+<script src="draft_picks.js"></script>
+<script src="stats_history.js"></script>
+<script>
+const POS=['QB','RB','WR','TE'],STATS={QB:['EPA per play','Completion % over expected','Rush yards per game'],RB:['Snap share %','Yards after contact per carry','Target share %'],WR:['Yards per route run','Target share %','Air yards share %'],TE:['Yards per route run','Target share %','Route participation %']},RANGE={QB:[[-.1,.3],[-5,7],[3,50]],RB:[[30,82],[2,3.8],[4,19]],WR:[[.9,3],[10,31],[12,45]],TE:[[.8,2.4],[8,26],[45,92]]};
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let votes=load('wr-votes2',null)??Object.fromEntries(Object.entries(load('wr-votes',{})).map(([k,v])=>[k,Math.round(v/10)])),P=[],rosters,me=0,sel=null,filt='All',q='',sides=[[],[]],trio,picks={},names=null,slots={QB:1,RB:2,WR:3,TE:1,FLEX:0,SUPER_FLEX:1},synced=false,leagues=[],user=null,status='';
+const tn=i=>names?esc(names[i]):'Team '+(i+1);
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),by=id=>P.find(x=>x.id==id),sorted=()=>[...P].sort((a,b)=>b.v-a.v),sum=a=>a.reduce((s,x)=>s+x.v,0);
+const opts=(list,first)=>`<option value="">${first}</option>`+list.map(p=>`<option value="${p.id}">${esc(p.n)} (${p.p}, ${Math.round(p.v)})${p.inj?' - '+esc(p.inj):''}</option>`).join('');
+const pct=(p,i)=>{const g=P.filter(x=>x.p==p.p&&x.s[i]!=null);return Math.round(100*g.filter(x=>x.s[i]<=p.s[i]).length/g.length)};
+const bar=(w,mark)=>`<div class="bar"><i style="width:${Math.min(100,w)}%"></i>${mark!=null?`<b style="left:${Math.min(99,mark)}%"></b>`:''}</div>`;
+function lineup(ids){return fill(ids.map(by))}
+function fill(players){let pool=[...players].sort((a,b)=>b.v-a.v),use=(ps,n)=>{const got=pool.filter(x=>ps.includes(x.p)).slice(0,n);pool=pool.filter(x=>!got.includes(x));return got};
+const o={};POS.forEach(p=>o[p]=use([p],slots[p]));[[POS.slice(1),slots.FLEX],[POS,slots.SUPER_FLEX]].forEach(([ps,n])=>use(ps,n).forEach(x=>o[x.p].push(x)));return o}
+async function api(path){const r=await fetch('https://api.sleeper.app/v1/'+path);if(!r.ok)throw 0;const j=await r.json();if(!j)throw 0;return j}
+async function run(msg,fn){status=msg;draw();try{await fn();status=''}catch(e){status='Could not load from Sleeper. Check the spelling. In the online preview, connections are blocked, so download the file and open it in your browser.'}draw()}
+const findLeagues=name=>run('Finding your leagues…',async()=>{user=await api('user/'+encodeURIComponent(name));const st=await api('state/nfl');leagues=await api(`user/${user.user_id}/leagues/nfl/${st.league_season}`);if(!leagues.length)throw 0});
+let owners=[],season,trades=[],tq='',fmt='All',busy=false,found=0,all,disc=.8,decl=1,teams=12;
+const AGE={QB:[33,.08],RB:[26,.14],WR:[28,.09],TE:[29,.09]};
+const curve=(p,a)=>a<25?1-(25-a)*.03:Math.max(0,1-Math.max(0,a-AGE[p][0])*AGE[p][1]*decl);
+let cfg=Object.assign({qb:'2',ppr:'1',tep:'0',n:'12',learn:'1'},load('wr-cfg',{})),own=load('wr-own2',null)??Object.fromEntries(Object.entries(load('wr-own',{})).filter(([k])=>!k.startsWith('pick:')).map(([k,v])=>[k,Math.round(v/10)])),yrNow=2026;if(!['0','0.5','1'].includes(cfg.tep))cfg.tep='0';
+// Your rankings from your backup of Dec 30, 2026. Applied once in each browser; later edits are kept
+const RANKINGS={"421":300.001,"1166":151.001,"1466":280,"2133":270.5,"2306":156.999,"3163":450,"3198":330,"3634":49.001,"4017":219.5,"4018":49,"4034":480,"4046":670,"4137":140.5,"4217":393.5,"4881":804.813,"4943":370,"4983":331.75,"4984":950,"5012":203.75,"5045":246,"5849":336.75,"5859":332.25,"5870":148.875,"5892":208.125,"6768":148.5,"6770":804.75,"6783":148.75,"6786":828.5,"6790":371,"6794":700,"6801":632.001,"6804":673.204,"6806":265,"6813":564,"6904":614.375,"7002":142.001,"7083":99.75,"7523":676.907,"7526":330.5,"7527":245,"7543":312.75,"7547":819.875,"7553":337.688,"7569":485,"7588":389.5,"7591":99.5,"7594":620.001,"8112":678.313,"8121":208.5,"8126":283,"8130":832.625,"8131":616.25,"8132":245.75,"8134":260,"8137":677.375,"8138":600,"8142":320,"8144":655.001,"8146":521.25,"8150":360,"8151":804.875,"8167":500,"8183":804.5,"8228":246.5,"9224":378.25,"9226":600,"9229":300.00199999999995,"9487":496.5,"9488":1000,"9493":905,"9500":320,"9506":83,"9509":947.5,"9753":314.5,"9754":337.375,"9756":377.5,"9997":660,"10213":249.5,"10222":259,"10229":355.75,"10236":365,"10859":458,"10866":126,"11559":300,"11560":848.125,"11562":150,"11563":620.002,"11564":836.25,"11579":262.5,"11584":388.75,"11586":383.625,"11604":956.25,"11620":500,"11628":380,"11631":278,"11632":716.5,"11635":416.75,"11646":350,"11783":141.999,"12469":253.5,"12481":378.75,"12484":253.25,"12487":300,"12489":355.5,"12492":416.5,"12493":300,"12498":254,"12499":202.5,"12501":679.25,"12506":607.5,"12508":520,"12512":389.125,"12514":400,"12517":521.5,"12518":522,"12519":460,"12522":523,"12526":720.001,"12527":790,"12529":360,"12533":283,"12534":340,"13268":120,"13269":624.502,"13272":123,"13274":324,"13275":390,"13278":120,"13279":719.999,"13281":600,"13286":430,"13287":700,"13294":390,"13296":361.25,"13298":500.001,"13301":413.5,"13305":184,"13311":185,"13330":420,"13337":357.5,"13345":481.25,"13417":360,"13421":331.125,"13670":151,"pick:2027 mid 1st":500.999,"pick:2028 mid 1st":474.999,"pick:2027 early 3rd":299.999};
+if(load('wr-rankver','')!='2026-12-30'){Object.assign(own,RANKINGS);save('wr-own2',own);save('wr-rankver','2026-12-30')}
+// four values the arrow buttons had pinned at 49: hand them back to the formula
+if(!load('wr-unpin',0)){['13349','4454','11199','12048'].forEach(k=>{if(own[k]==48.999)delete own[k]});save('wr-own2',own);save('wr-unpin',1)}
+const CFG={qb:['QB format',{2:'Superflex',1:'1QB'}],ppr:['Reception scoring',{1:'PPR',0.5:'Half PPR',0:'Standard'}],tep:['TE premium (extra per catch)',{0:'None',0.5:'+0.5',1:'+1.0'}],n:['Teams',{8:8,10:10,12:12,14:14}],learn:['Learn from my edits',{1:'On',0:'Off'}]};
+const settings=()=>`<div class="box" style="margin-bottom:10px">${Object.entries(CFG).map(([k,[label,o]])=>`<label>${label} <select data-cfg="${k}">${Object.entries(o).map(([v,t])=>`<option value="${v}" ${cfg[k]==v?'selected':''}>${t}</option>`).join('')}</select></label> `).join('')}${learned?`<p><small>${learned}</small></p>`:''}${Object.keys(own).length?`<p><small>${Object.keys(own).length} values are locked by your edits, so these settings do not change them.</small> <button id="clearall">Clear all my edits</button></p>`:''}</div>`;
+const CURVE=[[1,1000],[5,860],[12,750],[24,660],[36,600],[60,500],[80,425],[120,320],[175,220],[250,120],[400,40],[2000,5]];
+const curveAt=n=>{const i=CURVE.findIndex(c=>c[0]>=n);if(i<=0)return CURVE[i<0?CURVE.length-1:0][1];const[a,x]=CURVE[i-1],[b,y]=CURVE[i];return x+(y-x)*(n-a)/(b-a)};
+// Minimum values: 2026 rookies by draft capital, plus personal calls. Edit these to taste.
+const ROOKIES={'caleb williams':820,'jeremiyah love':850,'carnell tate':720,'jordyn tyson':660,'fernando mendoza':640,'makai lemon':620,'kenyon sadiq':520,'kc concepcion':500,'jadarian price':480,'omar cooper':470,'ty simpson':430,'dezhaun stribling':380};
+const floorFor=x=>{if(yrNow!=2026)return 0;const k=x.n.toLowerCase().replace(/ (jr|sr|ii|iii)\.?$/,'').replace(/[^a-z ]/g,'');return (ROOKIES[k]||0)*(x.p=='QB'&&cfg.qb=='1'?.7:1)};
+// Older players outside the elite lose value: [age it starts, how many count as elite]
+const OLD={QB:[30,8],RB:[24.5,5],WR:[26,6],TE:[27,3]};
+function ageCut(x,v,elite){const from=OLD[x.p][0];if(x.age<=from||elite.has(x))return v;v*=Math.max(.45,1-.11*(x.age-from)*decl);return v>540?540+(v-540)*.2:v}
+// Proven veterans: 2+ of the last 3 seasons at starter-level PPR scoring keeps them at late-3rd to late-2nd value
+const STARTER={QB:15,RB:11,WR:11,TE:9};
+const vetFloor=x=>x.pro&&x.age>OLD[x.p][0]?Math.round((250+Math.min(90,(x.pro-STARTER[x.p])*15))*(x.p=='QB'&&cfg.qb=='1'?.7:1)):0;
+// One snapshot a day for each format, kept in this browser (last 60 days)
+let hist=load('wr-hist',{}),first=load('wr-first',{}); // first: the values the first time each format was opened
+const fkey=()=>[cfg.qb,cfg.ppr,cfg.tep,cfg.n].join('-'),today=()=>new Date().toLocaleDateString('en-CA');
+function thin(h){const days=Object.keys(h).sort(),weeks=new Set();days.slice(0,-60).reverse().forEach(d=>{const t=Date.parse(d),w=Math.floor(t/6048e5);if(weeks.has(w)||Date.now()-t>730*864e5)delete h[d];else weeks.add(w)})}
+function record(){if(!all)return;const h=hist[fkey()]||={},d=today();h[d]=Object.fromEntries(sorted().filter(x=>x.p!='PICK').slice(0,400).map(x=>[x.sid,Math.round(x.v)]));thin(h);save('wr-hist',hist);if(!first[fkey()]){first[fkey()]={d,v:h[d]};save('wr-first',first)}}
+// 3-month trend: the newest snapshot at least 90 days old, or the oldest one saved until there is that much history
+function baseline(){const h=hist[fkey()]||{},days=Object.keys(h).filter(d=>d<today()).sort(),cut=new Date(Date.now()-90*864e5).toLocaleDateString('en-CA'),old=days.filter(d=>d<=cut).at(-1);if(old)return{d:old,v:h[old]};
+const f=first[fkey()];return days.length&&!(f&&f.d<days[0])?{d:days[0],v:h[days[0]]}:f||null}
+const change=(p,b)=>b&&b.v[p.sid]!=null?Math.round(p.v)-b.v[p.sid]:null,signed=n=>n==null?'-':n>0?`+${n}`:String(n),
+stock=n=>n==null?'-':!n?'<span class="flat">-</span>':`<span class="${n>0?'up':'down'}">${n>0?'▲':'▼'} ${Math.abs(n)}</span>`;
+// Preseason 2026 order, blended from public superflex rankings published June and August 2026 (not TE premium)
+const PRESEASON=[["Josh Allen","QB"],["Drake Maye","QB"],["Jahmyr Gibbs","RB"],["Ja'Marr Chase","WR"],["Bijan Robinson","RB"],["Lamar Jackson","QB"],["Puka Nacua","WR"],["Jayden Daniels","QB"],["Jaxon Smith-Njigba","WR"],["Joe Burrow","QB"],["Patrick Mahomes","QB"],["Amon-Ra St. Brown","WR"],["Caleb Williams","QB"],["Justin Herbert","QB"],["Justin Jefferson","WR"],["Jalen Hurts","QB"],["Trevor Lawrence","QB"],["De'Von Achane","RB"],["Jaxson Dart","QB"],["Drake London","WR"],["Ashton Jeanty","RB"],["CeeDee Lamb","WR"],["Bo Nix","QB"],["Malik Nabers","WR"],["Brock Purdy","QB"],["Jeremiyah Love","RB"],["Jonathan Taylor","RB"],["Trey McBride","TE"],["James Cook","RB"],["Brock Bowers","TE"],["Jordan Love","QB"],["Tetairoa McMillan","WR"],["Nico Collins","WR"],["Dak Prescott","QB"],["Omarion Hampton","RB"],["George Pickens","WR"],["Kyler Murray","QB"],["Colston Loveland","TE"],["Cam Ward","QB"],["Jared Goff","QB"],["Emeka Egbuka","WR"],["DeVonta Smith","WR"],["Chris Olave","WR"],["Zay Flowers","WR"],["C.J. Stroud","QB"],["Ladd McConkey","WR"],["Baker Mayfield","QB"],["A.J. Brown","WR"],["Fernando Mendoza","QB"],["Breece Hall","RB"],["Tyler Shough","QB"],["Sam Darnold","QB"],["Chase Brown","RB"],["Tee Higgins","WR"],["Garrett Wilson","WR"],["Carnell Tate","WR"],["Luther Burden","WR"],["Quinshon Judkins","RB"],["Bucky Irving","RB"],["Rashee Rice","WR"],["Jordyn Tyson","WR"],["Kenneth Walker","RB"],["Malik Willis","QB"],["Bryce Young","QB"],["Rome Odunze","WR"],["Daniel Jones","QB"],["Jameson Williams","WR"],["Kyren Williams","RB"],["Tyler Warren","TE"],["Cam Skattebo","RB"],["Jadarian Price","RB"],["Makai Lemon","WR"],["Javonte Williams","RB"],["Christian McCaffrey","RB"],["Brian Thomas","WR"],["TreVeyon Henderson","RB"],["Josh Jacobs","RB"],["Harold Fannin","TE"],["Sam LaPorta","TE"],["Bhayshul Tuten","RB"],["Tucker Kraft","TE"],["KC Concepcion","WR"],["Saquon Barkley","RB"],["Ty Simpson","QB"],["Marvin Harrison","WR"],["Jaylen Waddle","WR"],["Parker Washington","WR"],["Tua Tagovailoa","QB"],["Kyle Pitts","TE"],["Christian Watson","WR"],["Jordan Addison","WR"],["Quentin Johnston","WR"],["Matthew Stafford","QB"],["Jonathon Brooks","RB"],["Jalen Coker","WR"],["Jayden Higgins","WR"],["David Montgomery","RB"],["Derrick Henry","RB"],["D'Andre Swift","RB"],["Denzel Boston","WR"],["Travis Etienne","RB"],["Xavier Worthy","WR"],["Terry McLaurin","WR"],["Oronde Gadsden","TE"],["Josh Downs","WR"],["Omar Cooper","WR"],["Kenyon Sadiq","TE"],["De'Zhaun Stribling","WR"],["Mike Evans","WR"],["Kyle Monangai","RB"],["Matthew Golden","WR"],["RJ Harvey","RB"],["Alec Pierce","WR"],["Carson Beck","QB"],["Blake Corum","RB"],["Isaiah Likely","TE"],["Davante Adams","WR"],["Geno Smith","QB"],["Michael Wilson","WR"],["DK Metcalf","WR"],["Jayden Reed","WR"],["DJ Moore","WR"],["Jaylen Warren","RB"],["Germie Bernard","WR"],["Wan'Dale Robinson","WR"],["Shedeur Sanders","QB"],["Antonio Williams","WR"],["Michael Penix","QB"],["Chris Godwin","WR"],["Rhamondre Stevenson","RB"],["Dalton Kincaid","TE"],["Chuba Hubbard","RB"],["Zach Charbonnet","RB"],["Aaron Rodgers","QB"],["Brenton Strange","TE"],["Emmett Johnson","RB"],["George Kittle","TE"],["Jacoby Brissett","QB"],["Rico Dowdle","RB"],["Malachi Fields","WR"],["Tony Pollard","RB"],["Jordan Mason","RB"],["Eli Stowers","TE"],["Woody Marks","RB"],["Jonah Coleman","RB"],["Courtland Sutton","WR"],["Brian Robinson","RB"],["Zachariah Branch","WR"],["Kirk Cousins","QB"],["Tre Harris","WR"],["Ricky Pearsall","WR"],["Travis Hunter","WR"],["Jake Ferguson","TE"],["J.J. McCarthy","QB"],["Jalen Milroe","QB"],["Romeo Doubs","WR"],["Justin Fields","QB"],["Dylan Sampson","RB"],["Kenneth Gainwell","RB"],["Rachaad White","RB"],["Jacory Croskey-Merritt","RB"],["Anthony Richardson","QB"],["J.K. Dobbins","RB"],["Tyrone Tracy","RB"],["Jakobi Meyers","WR"],["Ted Hurst","WR"],["Chris Bell","WR"],["Rashid Shaheed","WR"],["Michael Pittman","WR"],["Khalil Shakir","WR"],["Keaton Mitchell","RB"],["Chris Rodriguez","RB"],["Mac Jones","QB"],["Jalen Nailor","WR"],["Stefon Diggs","WR"],["Deshaun Watson","QB"],["Tyjae Spears","RB"],["Mike Washington","RB"],["Kaelon Black","RB"],["Deebo Samuel","WR"],["Tank Bigsby","RB"],["Keon Coleman","WR"],["Tyler Allgeier","RB"],["Mark Andrews","TE"],["Adonai Mitchell","WR"],["Nicholas Singleton","RB"],["Aaron Jones","RB"],["Tre Tucker","WR"],["Isaac TeSlaa","WR"],["Chig Okonkwo","TE"],["Terrance Ferguson","TE"],["Ryan Flournoy","WR"],["Travis Kelce","TE"],["Tory Horton","WR"],["Elijah Sarratt","WR"],["Gunnar Helm","TE"],["Dallas Goedert","TE"],["Juwan Johnson","TE"],["Jaylin Noel","WR"],["Pat Bryant","WR"],["Hunter Henry","TE"],["Jalen McMillan","WR"],["Jauan Jennings","WR"],["Alvin Kamara","RB"],["Ray Davis","RB"],["T.J. Hockenson","TE"]];
+let preMap;const preRank=k=>(preMap||=new Map(PRESEASON.map(([n,p],i)=>[norm(n)+p,i+1]))).get(k);
+let preOwn=load('wr-pre',{}),showPre=false;
+// Your calls made after that backup, applied once: Eli Stowers was 420 going into the season and is 365 now
+if(!load('wr-call-stowers',0)){own['13349']=365;preOwn['13349']=420;save('wr-own2',own);save('wr-pre',preOwn);save('wr-call-stowers',1)}
+// A preseason rank is worth what the player at that rank is worth today, so both sit on the same 1000 scale
+let curveKey='',curveNow=[];
+const valueCurve=()=>{const k=P.length+'|'+P.reduce((a,x)=>a+x.v,0);if(k!=curveKey){curveKey=k;curveNow=P.filter(x=>x.p!='PICK').map(x=>x.v).sort((a,b)=>b-a)}return curveNow};
+function preValue(p){if(p.p=='PICK'||seasonNow()!=2026)return null;if(preOwn[p.sid]!=null)return preOwn[p.sid];const c=valueCurve(),at=r=>Math.round(c[Math.min(c.length,Math.max(1,Math.round(r)))-1]),r=preRank(norm(p.n)+p.p);
+// TE premium moves tight ends up the board
+if(r)return at(p.p=='TE'?r*(1-.3*+cfg.tep):r);
+// not ranked before the season: only show a rise once he has climbed into the top 200
+return p.v>(c[199]??0)?at(PRESEASON.length+20):null}
+const trend=p=>{const was=preValue(p);return was==null?null:Math.round(p.v)-was};
+function spark(p){const h=hist[fkey()]||{},pts=Object.keys(h).sort().filter(d=>h[d][p.sid]!=null).map(d=>[d,h[d][p.sid]]);if(pts.length<2)return '';
+const v=pts.map(x=>x[1]),lo=Math.min(...v),span=Math.max(...v)-lo||1;
+return `<p><svg viewBox="0 0 200 50" width="200" height="50" role="img" aria-label="Value history"><polyline fill="none" stroke="var(--turf)" stroke-width="2" points="${v.map((y,i)=>`${i*200/(v.length-1)},${45-40*(y-lo)/span}`).join(' ')}"/></svg><br><small>${pts[0][0]}: ${v[0]}, now: ${v.at(-1)}</small></p>`}
+
+// Fits the gap between your values and the formula, then nudges the players you have not edited
+let learned='';
+const feats=x=>{const over=Math.max(0,x.age-OLD[x.p][0]),f=x.f/1000;return[1,...POS.map(p=>+(x.p==p)),x.p=='RB'?over/3:0,x.p!='RB'?over/3:0,Math.max(0,25-x.age)/3,f,f*f,1-x.trust,+(x.trust==0)]};
+function ridge(rows){const k=feats(rows[0]).length,A=Array.from({length:k},(_,i)=>Array.from({length:k+1},(_,j)=>i==j?(i?3:.01):0));
+rows.forEach(x=>{const v=feats(x),y=own[x.sid]-x.f;for(let i=0;i<k;i++){for(let j=0;j<k;j++)A[i][j]+=v[i]*v[j];A[i][k]+=v[i]*y}});
+for(let i=0;i<k;i++)for(let r=0;r<k;r++)if(r!=i){const m=A[r][i]/A[i][i];for(let j=i;j<=k;j++)A[r][j]-=m*A[i][j]}
+const w=A.map((row,i)=>row[k]/row[i]);return x=>Math.max(-120,Math.min(120,.6*feats(x).reduce((a,v,i)=>a+v*w[i],0)))}
+function learn(){learned='';const train=P.filter(x=>x.p!='PICK'&&!x.fixed&&own[x.sid]!=null);if(cfg.learn!='1'||!synced&&!all)return null;
+if(train.length<25){if(train.length)learned=`Learning starts after 25 edited players (you have ${train.length}).`;return null}
+let before=0,after=0;for(let k=0;k<5;k++){const m=ridge(train.filter((_,i)=>i%5!=k));train.filter((_,i)=>i%5==k).forEach(x=>{before+=Math.abs(own[x.sid]-x.f);after+=Math.abs(own[x.sid]-x.f-m(x))})}
+before/=train.length;after/=train.length;
+if(after>=before*.98){learned=`Checked your ${train.length} edited players and found no consistent pattern to copy, so other values are unchanged.`;return null}
+const m=ridge(train),rest=P.filter(x=>x.p!='PICK'&&!x.fixed&&own[x.sid]==null&&x.f>=200),avg=p=>{const g=rest.filter(x=>x.p==p);return g.length?Math.round(g.reduce((a,x)=>a+m(x),0)/g.length):0};
+learned=`Learned from ${train.length} of your values. On your players it had not seen, the average miss went from ${Math.round(before)} to ${Math.round(after)}. Average change to other players worth 200+: ${POS.map(p=>`${p} ${avg(p)>0?'+':''}${avg(p)}`).join(', ')}.`;return m}
+// 2026 rookies, ordered by the preseason rankings, get at least what that rookie pick is worth
+const ROOKIE_SCALE=[[1,850],[2,720],[3,660],[4,620],[6,520],[8,480],[10,440],[12,410],[16,370],[24,300],[36,230],[50,150]];
+function rookieFloors(list){const out=new Map();if(yrNow!=2026)return out;
+const spot=o=>o.r*(o.x.p=='TE'?1-.3*+cfg.tep:1);
+list.filter(x=>all?.[x.sid]?.years_exp===0).map(x=>({x,r:preRank(norm(x.n)+x.p)})).filter(o=>o.r).sort((a,b)=>spot(a)-spot(b))
+.forEach((o,i)=>out.set(o.x.sid,Math.round(between(ROOKIE_SCALE,i+1)*(o.x.p=='QB'&&cfg.qb=='1'?.7:1))));return out}
+function compute(){slots.SUPER_FLEX=cfg.qb=='2'?1:0;teams=+cfg.n;P=P.filter(x=>x.p!='PICK');
+P.forEach(x=>x.base=(x.std+(+cfg.ppr+(x.p=='TE'?+cfg.tep:0))*x.rpg)*x.trust);const need={QB:slots.QB+slots.SUPER_FLEX,RB:slots.RB+slots.FLEX*.5,WR:slots.WR+slots.FLEX*.5,TE:slots.TE},rep={};
+POS.forEach(k=>{const g=P.filter(x=>x.p==k).map(x=>x.base).sort((a,b)=>b-a);rep[k]=g[Math.min(g.length-1,Math.round(need[k]*teams*1.2))]||0});
+P.forEach(x=>{x.raw=0;for(let y=0;y<4;y++){const proj=x.base*curve(x.p,x.age+y)/(curve(x.p,x.age)||.2);x.raw+=disc**y*(Math.max(0,proj-rep[x.p])+.12*proj)}});
+P.forEach(x=>{if(x.p=='QB'&&cfg.qb=='2')x.raw*=1.2});const top=Math.max(...P.map(x=>x.raw))||1;const elite=new Set(POS.flatMap(k=>P.filter(x=>x.p==k).sort((a,b)=>b.base-a.base).slice(0,OLD[k][1])));
+const rookies=rookieFloors(P);[...P].sort((a,b)=>b.raw-a.raw).forEach((x,i)=>{x.f=Math.max(ageCut(x,curveAt(i+1),elite),floorFor(x),rookies.get(x.sid)||0,vetFloor(x))});const model=learn();
+P.forEach(x=>{if(!x.fixed)x.v=own[x.sid]??Math.max(5,Math.min(1000,Math.round(x.f+(model?model(x):0)+(votes[x.sid]||0))))});
+[1,2,3].forEach(y=>[['early 1st',600],['mid 1st',500],['late 1st',425],['early 2nd',375],['mid 2nd',345],['late 2nd',320],['early 3rd',300],['mid 3rd',275],['late 3rd',250],['4th',180]].forEach(([label,base],i)=>{const n=`${yrNow+y} ${label}`,sid='pick:'+n;P.push({id:1e5+y*20+i,sid,n,p:'PICK',age:'-',ppg:null,s:[],v:own[sid]??Math.round(base*(1-.05*(y-1)))+(votes[sid]||0)})}));record()}
+const sync=id=>run('Loading league (the player list is large)…',async()=>{const[lg,rs,us]=id?await Promise.all([api('league/'+id),api(`league/${id}/rosters`),api(`league/${id}/users`)]):[{roster_positions:['QB','RB','RB','WR','WR','WR','TE','SUPER_FLEX'],scoring_settings:{rec:1}},[],[]];all=all||await api('players/nfl');
+const yr=+(await api('state/nfl')).season,[now,prev,older]=await Promise.all([0,1,2].map(k=>api('stats/nfl/regular/'+(yr-k))));
+[now,prev,older].forEach((d,k)=>yearStats[yr-k]||={raw:d});
+const rec=lg.scoring_settings?.rec,key=rec==1?'pts_ppr':rec==.5?'pts_half_ppr':'pts_std';
+const held=new Set(rs.flatMap(x=>x.players||[])),list=[];
+for(const[sid,x]of Object.entries(all)){if(!POS.includes(x.position)||!(held.has(sid)||(x.team&&(x.search_rank<600||now[sid]?.[key]>40))))continue;const age=x.birth_date?Math.round((Date.now()-Date.parse(x.birth_date))/31557600000*10)/10:x.age||26;
+const g1=now[sid]?.gp||0,years=[[now[sid],1],[prev[sid],.6],[older[sid],.35]].filter(([y])=>y?.gp),wg=years.reduce((a,[y,w])=>a+w*y.gp,0),avg=f=>wg?years.reduce((a,[y,w])=>a+w*(y[f]||0),0)/wg:0;
+let std=avg('pts_std'),rpg=avg('rec');
+// a proven best season keeps injured or down-year players from collapsing
+const best=years.map(([y])=>y).filter(y=>y.gp>=6).sort((a,b)=>(b.pts_ppr||0)/b.gp-(a.pts_ppr||0)/a.gp)[0];
+if(best&&age<=29&&(best.pts_ppr||0)/best.gp>std+rpg){std=.4*std+.6*(best.pts_std||0)/best.gp;rpg=.4*rpg+.6*(best.rec||0)/best.gp}
+const good=years.map(([y])=>y).filter(y=>y.gp>=8&&(y.pts_ppr||0)/y.gp>=STARTER[x.position]),pro=good.length>=2&&(g1||prev[sid]?.gp)?good.reduce((a,y)=>a+y.pts_ppr/y.gp,0)/good.length:0;
+const trust=Math.min(1,years.reduce((a,[y])=>a+y.gp,0)/17),base=0;
+list.push({id:list.length,sid,n:x.full_name||x.first_name+' '+x.last_name,p:x.position,t:x.team||'FA',age,v:0,pro,std,rpg,trust,ppg:g1?+((now[sid][key]||0)/g1).toFixed(1):null,s:[null,null,null],inj:x.injury_status&&x.injury_status!='NA'?x.injury_status:'',hurt:x.injury_body_part||''})}
+P=list;const ids=Object.fromEntries(P.map(x=>[x.sid,x.id]));
+rosters=rs.map(x=>(x.players||[]).map(k=>ids[k]).filter(v=>v!=null));
+names=rs.map(x=>{const u=us.find(u=>u.user_id==x.owner_id);return u?.metadata?.team_name||u?.display_name||'Team '+x.roster_id});
+me=Math.max(0,rs.findIndex(x=>x.owner_id==user?.user_id));
+for(const k in slots)slots[k]=(lg.roster_positions||[]).filter(v=>v==k).length;
+if(id){const rp=lg.roster_positions||[],te=lg.scoring_settings?.bonus_rec_te||0;cfg.qb=rp.includes('SUPER_FLEX')||rp.filter(x=>x=='QB').length>1?'2':'1';cfg.ppr=String([0,.5,1].includes(rec)?rec:1);cfg.tep=te>=.75?'1':te>0?'0.5':'0';cfg.n=String([8,10,12,14].reduce((a,b)=>Math.abs(b-rs.length)<Math.abs(a-rs.length)?b:a));save('wr-cfg',cfg)}yrNow=yr;compute();owners=rs.map(x=>x.owner_id).filter(Boolean);season=yr;synced=true;sel=trio=null;
+info=rs.map(x=>({rid:x.roster_id,wins:x.settings?.wins||0,pf:(x.settings?.ppts||x.settings?.fpts||0),fpts:x.settings?.fpts||0}));spots=lg.settings?.playoff_teams||6;bracket=id?await api(`league/${id}/winners_bracket`).catch(()=>[]):[];rounds=Math.min(4,lg.settings?.draft_rounds||4);traded=id?await api(`league/${id}/traded_picks`).catch(()=>[]):[];if(!Array.isArray(traded))traded=[];sides=[[],[]];if(id)save('wr-league',{id,user});$('#note').textContent=`${id?'Synced: '+lg.name:'Default: 12-team superflex PPR'}. Points per game from ${yr} Sleeper stats; values use the last three seasons.`});
+const PACK=2,pack=a=>Math.round(Math.pow(a.reduce((s,x)=>s+Math.pow(x.v,PACK),0),1/PACK));
+const syncBox=()=>`<div class="box"><h3>Sync your Sleeper league</h3><input id="su" placeholder="Sleeper username"> <button id="find">Find my leagues</button><p>${leagues.map(l=>`<button data-lg="${l.league_id}">${esc(l.name)}</button>`).join(' ')}</p><span class="bad">${status}</span></div>`;
+const visible=()=>sorted().filter(p=>(filt=='All'||p.p==filt)&&p.n.toLowerCase().includes(q.toLowerCase()));
+function moveTo(id,rank){const x=by(id),list=sorted().filter(y=>y!=x),n=Math.min(list.length+1,Math.max(1,Math.round(rank)||1)),below=list[n-1],above=list[n-2];let v;
+v=!above?Math.min(1000,below.v+1):!below?Math.max(0,above.v-1):above.v-below.v<.002?below.v+.001:(above.v+below.v)/2;v=Math.round(v*1000)/1000;
+own[x.sid]=v;save('wr-own2',own);compute()}
+const plink=p=>p.p=='PICK'?esc(p.n):`<a class="pl" href="#player-${encodeURIComponent(p.sid)}">${esc(p.n)}</a>`;
+const inj=p=>p.inj?` <small class="bad" title="${esc(p.hurt||'Sleeper injury status')}">${esc(p.inj)}</small>`:'';
+const fmtAge=a=>typeof a=='number'?a.toFixed(1):a;
+// Net buy minus sell moves a value up to 100 points either way; a few votes move it only a little
+let tally=load('wr-tally',{});const voteAdj=t=>Math.round(100*(t.Buy-t.Sell)/(t.Buy+t.Hold+t.Sell+20));
+const norm=n=>n.toLowerCase().replace(/ (jr|sr|ii|iii|iv)\.?$/,'').replace(/[^a-z ]/g,'');
+const EFF={QB:['EPA per att','CPOE'],RB:['EPA per rush','Rush success %','Explosive run %'],WR:['EPA per target','Catch % over expected','Separation'],TE:['EPA per target','Catch % over expected','Separation']};
+// Positive score = buy, negative = sell. Compares scoring with usage, then weighs offense luck, efficiency and age.
+function signals(){const h=adv.head,at=k=>h.indexOf(k),out=new Map();if(at('xPPR PPG')<0)return null;
+const num=(c,k)=>{const i=at(k);return i<0||c[i]===''||c[i]==null||isNaN(+c[i])?null:+c[i]};
+const pool={};POS.forEach(p=>EFF[p].forEach(k=>pool[p+k]=adv.rows.filter(c=>c[1]==p&&num(c,'G')>=6).map(c=>num(c,k)).filter(v=>v!==null)));
+const players=new Map(P.filter(x=>x.p!='PICK').map(x=>[norm(x.n)+x.p,x]));
+adv.rows.forEach(c=>{const x=players.get(norm(c[0])+c[1]),g=num(c,'G'),ppg=num(c,'PPR PPG'),xp=num(c,'xPPR PPG');if(!x||g<6||ppg===null||xp===null||xp<(x.p=='QB'?10:6))return;
+const gap=ppg-xp,team=num(c,'Team TD luck')??0,pc=EFF[x.p].map(k=>{const v=num(c,k),a=pool[x.p+k];return v===null||!a.length?null:a.filter(y=>y<v).length/a.length}).filter(v=>v!==null),eff=pc.length?pc.reduce((a,b)=>a+b,0)/pc.length:.5,old=x.age>OLD[x.p][0];
+const score=-gap/3-team*.4+(eff-.5)*2-(old?.5:0),why=[`scores ${ppg.toFixed(1)} a game on usage worth ${xp.toFixed(1)}`];
+if(Math.abs(team)>=.3)why.push(`offense is ${team>0?'above':'below'} expected touchdowns`);if(pc.length)why.push(`efficiency ${nth(Math.round(eff*100))} percentile at ${x.p}`);if(old)why.push('aging');
+const tds=num(c,'TD over expected'),luck=num(c,'Team TD luck'),signed1=v=>(v>0?'+':'')+v.toFixed(1),extra={QB:[['CPOE','CPOE']],RB:[['Snap %','snap share','%'],['Target share %','target share','%']],WR:[['Target share %','target share','%'],['WOPR','WOPR']],TE:[['Target share %','target share','%'],['WOPR','WOPR']]}[x.p];
+const role=extra.map(([k,label,unit])=>{const v=num(c,k);return v===null||k=='WOPR'?null:k=='CPOE'?`completions ${signed1(v)} points against expected`:`${Math.round(v)}% ${label}`}).filter(Boolean).join(', ');
+out.set(x.id,{x,score,gap,eff,old,tdg:(tds??0)/g,luck:luck??0,xp,ppg,tds,hasEff:pc.length>0,role,why:why.join(', ')})});return out}
+// "Due" = scoring under his usage, "hot" = scoring over it
+const due=x=>x.gap<=-1.5||(x.tdg<=-.15&&x.gap<=0),hot=x=>!due(x)&&(x.gap>1||x.tdg>=.25);
+// Buy low and sell high: usage against scoring for every player, whoever owns him
+const elite=x=>x.age<=26&&x.v>=650;
+function timing(){const sig=signals();if(!sig)return null;const list=[...sig.values()].filter(o=>o.x.v>=150),size=o=>Math.abs(o.gap)+Math.abs(o.tdg)*6;
+return{sig,buy:list.filter(o=>due(o)&&!o.old&&(!o.hasEff||o.eff>.3)).sort((a,b)=>size(b)-size(a)).slice(0,8),
+// a young star, or a young player who is scoring a lot because he is efficient, is not a sell
+sell:list.filter(o=>hot(o)&&!elite(o.x)&&!(o.x.age<=25&&o.eff>=.65)).sort((a,b)=>size(b)+(b.old?2:0)-size(a)-(a.old?2:0)).slice(0,8)}}
+function timingText(o,buying){const f=v=>v.toFixed(1),parts=[],moved=trend(o.x);
+if(buying?o.gap<=-.5:o.gap>=.5)parts.push(`He scores ${f(o.ppg)} a game, but his usage is normally worth ${f(o.xp)}.`);
+if(o.tds!=null&&(buying?o.tds<=-1:o.tds>=1))parts.push(`He has ${f(Math.abs(o.tds))} ${buying?'fewer':'more'} touchdowns than his chances usually produce.`);
+if(o.hasEff&&o.eff>=.65)parts.push(buying?'He has also played efficiently, which points to a rebound.':'He has been efficient, so some of this may be real.');
+if(o.hasEff&&o.eff<=.35)parts.push(buying?'The risk is that his efficiency has been weak.':'His efficiency has been weak, which makes a drop more likely.');
+if(!buying&&o.old)parts.push(`He is ${fmtAge(o.x.age)}, so his price is unlikely to climb.`);
+if(moved!=null&&(buying?moved<=-25:moved>=25))parts.push(`His value is ${buying?'down':'up'} ${Math.abs(Math.round(moved))} since preseason.`);
+return parts.join(' ')}
+function timingBox(){const t=timing(),head='<h3>Buy low and sell high</h3>';
+if(!t)return head+'<p><small>Load the season stats on the Stats tab to see these.</small></p>';
+const owner=x=>{const i=rosters.findIndex(r=>r.includes(x.id));return i<0?'':i==me?' · on your team':' · '+tn(i)};
+const col=(title,list,buying)=>`<div class="box"><h3>${title}</h3>${list.map(o=>`<div class="pick"><p><strong>${plink(o.x)}</strong> <small>${o.x.p} · ${Math.round(o.x.v)} · age ${fmtAge(o.x.age)}${owner(o.x)}</small>${inj(o.x)}</p><p>${timingText(o,buying)}</p><p><button data-time="${buying?0:1}:${o.x.id}">Add to side ${buying?'A':'B'}</button></p></div>`).join('')||'<p>Nobody stands out right now.</p>'}</div>`;
+return head+`<p><small>Based on each player's scoring against his usage, not on any one team. Side A is what you receive.</small></p><div class="row">${col('Buy low',t.buy,true)}${col('Sell high',t.sell,false)}</div>`}
+// Direction: where the roster stands, a suggested path, and the path you pick (which steers the finders below)
+let plans=load('wr-plan',{});
+const PLANS={Contender:[['push','Go all in','Contender','Trade picks and bench depth for starters. Win this window.'],['hold','Hold and contend','Contender','Keep the core, make only cheap upgrades and keep your firsts.'],['retool','Sell high and retool','In between','Move aging starters for younger players and picks while they still fetch a price.']],
+'In between':[['buy','Buy in','Contender','Use picks to add the starters that get you into the playoffs.'],['stay','Stay the course','In between','No big swings. Swap aging players for younger ones at even value and decide again in a few weeks.'],['punt','Punt one year','In between','Not a full tank. Keep your young core, move older players for next year\'s picks and youth, and compete again the season after.'],['tear','Full tank','Rebuilder','Sell veterans for picks and young players before their value drops.']],
+Rebuilder:[['tank','Rebuild another year','Rebuilder','Turn anyone past their prime into picks. A lower max points total also means an earlier pick.'],['punt','Punt one year','In between','Not a full tank. Keep your young core, move older players for next year\'s picks and youth, and compete again the season after.'],['out','Buy your way out','Contender','Cash some picks for proven young starters.']]};
+function direction(st,picks,looks){const n=rosters.length,mine=rosters[me].map(by),lines=rosters.map(r=>Object.values(lineup(r)).flat()),start=looks.map(l=>l.rel),label=looks[me].label;
+const rankOf=v=>1+v.filter(x=>x>v[me]).length,sRank=rankOf(start),toCut=looks[me].rel-1;
+const age=looks[me].age,avgAge=looks.reduce((a,l)=>a+l.age,0)/n,older=age-avgAge,youth=rosters.map(r=>sum(r.map(by).filter(x=>x.age<=25))),yRank=rankOf(youth),pRank=st.at(-1).ranks[me];
+const top=r=>r<=Math.round(n*.35),half=r=>r<=Math.ceil(n/2),weak=st.slice(0,4).sort((a,b)=>a.gap-b.gap)[0],firsts=picks[me].filter(k=>k.round==1).length;
+let best,why;
+if(label=='Contender'){
+if(older>.5&&looks[me].rel<1.06){best='retool';why='Your starters are older than most and only just above the playoff line, so a one-year retool is safer than holding.'}
+else if(weak.gap<-.1&&(half(pRank)||firsts>=3)){best='push';why=`You have one real hole at ${weak.c} and the picks to fill it.`}
+else{best='hold';why=weak.gap<-.1?`${weak.c} is thin, but you do not have many picks to spend. Look for a cheap fix.`:'Your lineup is strong without a clear hole, so there is no need to pay up.'}}
+else if(label=='In between'){
+if(toCut>=-.02&&top(pRank)){best='buy';why='You are close to a playoff lineup and have the picks to get there.'}
+else if(toCut<-.02&&!half(yRank)){best='tear';why='Your lineup is short of the playoff line and there is not much young talent coming to close the gap.'}
+else if(toCut<-.02||older>.75){best='punt';why=toCut<-.02?'You are not quite there this year, but your young players are worth building on.':'You can compete, but your roster is aging. Getting younger now avoids a harder rebuild later.'}
+else{best='stay';why=half(yRank)?'Your young players can still move you up without spending picks.':'Neither selling nor buying stands out yet.'}}
+else{if(half(yRank)&&toCut>=-.1&&half(pRank)){best='out';why='You have young talent, picks to spend and a lineup that is not far off.'}
+else if(half(yRank)&&toCut>=-.12){best='punt';why='You are close enough, with enough young talent, that one quiet year should do it instead of a full tank.'}
+else{best='tank';why=toCut<-.1?`Your team is ${Math.round(-toCut*100)}% short of the playoff line, too far to fix with one trade.`:'You do not yet have enough young value or picks to buy your way up.'}}
+const key=(names?.[me]??me)+'',chosen=PLANS[label].find(p=>p[0]==plans[key])||PLANS[label].find(p=>p[0]==best);
+const names_=l=>l.map(x=>`${plink(x)} (${Math.round(x.v)})`).join(', ');
+const vets=mine.filter(x=>x.age>OLD[x.p][0]&&x.v>=150).sort((a,b)=>b.v-a.v).slice(0,4),cornerstones=mine.filter(x=>x.age<=26&&x.v>=500).sort((a,b)=>b.v-a.v).slice(0,4),depth=mine.filter(x=>!lines[me].includes(x)&&x.v>=200).sort((a,b)=>b.v-a.v).slice(0,4);
+const moves={push:[['Shop for',`a starting ${weak.c}`],['Offer',depth.length?names_(depth)+' or a future pick':'future picks'],['Keep',names_(cornerstones)]],
+hold:[['Keep',names_(cornerstones)],['Fix cheaply',weak.gap<0?`${weak.c}, with a bench player or a late pick`:'nothing urgent']],
+retool:[['Sell first',names_(vets)],['Ask for','firsts and players 25 or younger']],
+buy:[['Shop for',`a starting ${weak.c} aged 27 or younger`],['Offer',depth.length?names_(depth)+' or a pick':'a pick'],['Keep',names_(cornerstones)]],
+stay:[['Keep',names_(cornerstones)],['Listen on',names_(vets)]],
+punt:[['Sell first',names_(vets)],['Ask for',`${yrNow+2} picks and players 25 or younger`],['Keep',names_(cornerstones)]],
+tear:[['Sell first',names_(vets)],['Ask for','firsts and young players'],['Keep',names_(cornerstones)]],
+tank:[['Sell first',names_(vets)],['Ask for','firsts and young players'],['Build around',names_(cornerstones)]],
+out:[['Shop for',`a young starting ${weak.c}`],['Offer',firsts?'one of your firsts':'a pick plus a bench player'],['Keep',names_(cornerstones)]]}[chosen[0]].filter(m=>m[1]);
+const html=`<h3>Your direction</h3><div class="box"><p>Your scoring strength ranks <strong>${nth(sRank)}</strong> of ${n}, ${Math.abs(Math.round(toCut*100))}% ${toCut<0?'below':'above'} the last playoff place. Your starters have an average age of ${age.toFixed(1)} (league ${avgAge.toFixed(1)}). Young talent ranks ${nth(yRank)} and picks ${nth(pRank)}.</p><p><strong>Suggested: ${PLANS[label].find(p=>p[0]==best)[1]}.</strong> ${why}</p><p>${PLANS[label].map(p=>`<button data-plan="${p[0]}" class="${p==chosen?'on':''}">${p[1]}</button>`).join(' ')}</p><p>${chosen[3]}</p>${moves.map(([k,v])=>`<p><small>${k}:</small> ${v}</p>`).join('')}<p><small>Pick a different path and the trade finder below follows it.</small></p></div>`;
+return{html,key,path:chosen[0],looks:looks.map((l,i)=>i==me?{...l,label:chosen[2]}:l)}}
+let traded=[],info=[],rounds=4;
+const rankPct=(vals,i)=>vals.length<2?.5:(vals.filter(v=>v<vals[i]).length+(vals.filter(v=>v==vals[i]).length-1)/2)/(vals.length-1);
+// Who owns which pick, priced by how early the original team is likely to choose
+let spots=6,bracket=[];
+// Non-playoff teams pick first. Playoff teams follow in the order they are knocked out. Ties: lower max points picks earlier.
+function draftOrder(teams,games=bracket,size=spots){const all=teams.map((_,i)=>i),inIt=new Set(games.flatMap(g=>[g.t1,g.t2]).filter(x=>typeof x=='number')),out={};
+// placement games (3rd, 5th) do not change when a team was knocked out
+games.forEach(g=>{if(g.p>1)return;if(g.l)out[g.l]=g.r;if(g.p==1&&g.w)out[g.w]=100});
+const seeded=new Set([...all].sort((a,b)=>teams[b].wins-teams[a].wins||teams[b].points-teams[a].points).slice(0,size)),made=i=>inIt.size?inIt.has(teams[i].rid):seeded.has(i),when=i=>made(i)?out[teams[i].rid]??99:0;
+return all.sort((a,b)=>made(a)-made(b)||when(a)-when(b)||teams[a].max-teams[b].max)}
+function teamPicks(){const order=draftOrder(info.map(t=>({rid:t.rid,wins:t.wins,points:t.fpts??t.pf,max:t.pf})));const value=n=>P.find(x=>x.sid=='pick:'+n)?.v||0;
+const strength=rosters.map(r=>sum(Object.values(lineup(r)).flat())*.8+sum(r.map(by))*.2),played=info.some(t=>t.pf>0),score=info.map(t=>t.wins*1e5+t.pf),scoreOnly=info.map(t=>t.pf);
+const out=rosters.map(()=>[]);
+[1,2,3].forEach(y=>info.forEach((orig,o)=>{for(let rd=1;rd<=rounds;rd++){const year=yrNow+y,deal=traded.find(t=>+t.season==year&&t.round==rd&&t.roster_id==orig.rid),holder=deal?info.findIndex(t=>t.rid==deal.owner_id):o;if(holder<0)continue;
+let t=rankPct(strength,o);if(y==1&&played)t=order.indexOf(o)/Math.max(1,info.length-1);else t=.5+(t-.5)*(y==2?.75:y==3?.6:1);
+const suf=['1st','2nd','3rd','4th'][rd-1];let v,label;
+if(rd<4){const e=value(`${year} early ${suf}`),m=value(`${year} mid ${suf}`),l=value(`${year} late ${suf}`);v=t<.5?e+(m-e)*t*2:m+(l-m)*(t-.5)*2;label=`${year} ${t<.34?'early':t<.67?'mid':'late'} ${suf}`}else{v=value(`${year} 4th`);label=`${year} 4th`}
+out[holder].push({label,v,round:rd,year,from:o})}}));
+return out.map(a=>a.sort((x,y)=>x.year-y.year||x.round-y.round))}
+// Win-now strength: what the best lineup actually scores, measured against the last playoff place
+const linePoints=players=>sum(Object.values(fill(players.map(x=>({...x,v:x.ppg||0})))).flat());
+function outlooks(){const lines=rosters.map(r=>Object.values(lineup(r)).flat()),scored=P.some(x=>x.ppg>0),pf=info.map(t=>t.pf),played=scored&&pf.some(v=>v>0);
+const now=rosters.map(r=>scored?linePoints(r.map(by)):sum(Object.values(lineup(r)).flat()));
+const line=v=>[...v].sort((a,b)=>b-a)[Math.min(v.length,spots)-1]||1,c1=line(now),c2=played?line(pf):1;
+return rosters.map((r,i)=>{const rel=played?.5*now[i]/c1+.5*pf[i]/c2:now[i]/c1;return{rel,label:rel>=1.02?'Contender':rel<.94?'Rebuilder':'In between',age:lines[i].reduce((a,x)=>a+x.age,0)/(lines[i].length||1)}})}
+// Trade finder: follows your chosen path, and every offer says why it helps you and why they might accept
+function offers(st,picks,looks,path){const map=new Map(P.map(x=>[x.id,x])),n=rosters.length,sig=signals(),scored=P.some(x=>x.ppg>0),found=[];
+const squad=t=>rosters[t].map(i=>map.get(i)),total=ps=>sum(Object.values(fill(ps)).flat()),points=ps=>scored?linePoints(ps):total(ps),starts=ps=>new Set(Object.values(fill(ps.map(x=>({...x,v:scored?x.ppg||0:x.v})))).flat().map(x=>x.id));
+const owned=t=>[...new Set(picks[t].filter(k=>k.round<4).map(k=>k.label))].map(l=>P.find(x=>x.p=='PICK'&&x.n==l)).filter(Boolean);
+const rank=(t,p)=>st[POS.indexOf(p)].ranks[t],weakAt=(t,p)=>rank(t,p)>Math.ceil(n/2)?` ${t==me?'You rank':'They rank'} ${nth(rank(t,p))} of ${n} at ${p}.`:'';
+const pairs=l=>l.flatMap((a,i)=>[[a],...l.slice(i+1).map(b=>[a,b])]),mine=squad(me),myStarts=starts(mine),sell=['tank','tear','retool','punt'].includes(path),name=x=>esc(x.n);
+rosters.forEach((r,t)=>{if(t==me)return;const theirs=squad(t),theirStarts=starts(theirs),look=looks[t].label;
+if(sell){if(look=='Rebuilder')return;
+const vets=mine.filter(a=>a.v>=150&&!elite(a)&&!(a.v>=700&&a.age<=OLD[a.p][0]+1)&&a.age>OLD[a.p][0]-(path=='retool'||path=='punt'?0:1));if(!vets.length)return;
+const back=pairs([...owned(t),...theirs.filter(x=>x.age<=25&&x.v>=150&&!elite(x))].sort((a,b)=>b.v-a.v).slice(0,14));
+vets.forEach(a=>{const gain=points([...theirs,a])-points(theirs);if(gain<=0)return;let best=null;
+back.forEach(c=>{const v=pack(c);if(Math.abs(v-a.v)>a.v*.07||c.some(x=>x.v<a.v*.2))return;const fit=c.filter(x=>x.p=='PICK').length*30-c.length*20-Math.abs(v-a.v);if(!best||fit>best.fit)best={c,fit}});
+if(!best)return;const u=sig?.get(a.id),kinds=best.c.every(x=>x.p=='PICK')?'picks':best.c.some(x=>x.p=='PICK')?'a pick and youth':'youth';
+let you=`${name(a)} is ${fmtAge(a.age)}. ${path=='punt'?`Punting one year means cashing him in now for ${kinds}.`:path=='retool'?`Move him while a buyer will still pay, and get ${kinds} back.`:`He is unlikely to be part of your next winning team, so turn him into ${kinds}.`}`;
+if(u&&hot(u))you+=' He has scored above what his usage supports, so this is a good time to sell.';
+if(u&&due(u))you+=' One catch: he has scored under his usage, so waiting could get you more.';
+const them=`They are ${look=='Contender'?'contending':'in the hunt'} and he would start for them${scored?`, adding about ${gain.toFixed(1)} points a game`:''}.${weakAt(t,a.p)}`;
+found.push({t,look,get:best.c,give:[a],you,them,mine:a.id,score:a.v+(look=='Contender'?60:0)+(u&&hot(u)?50:0)-(u&&due(u)?120:0)+best.fit})})}
+else{const give=[...mine.filter(x=>x.v>=150&&!elite(x)),...owned(me)].filter(x=>!(path=='hold'&&x.p=='PICK'&&x.n.includes('1st'))),combos=pairs(give).map(c=>({c,v:pack(c)}));
+theirs.filter(g=>g.v>=250&&!(elite(g)&&theirStarts.has(g.id))).forEach(g=>{
+if((path=='buy'&&g.age>27)||(path=='out'&&g.age>26)||(path=='stay'&&g.age>OLD[g.p][0]))return;
+let best=null;combos.forEach(({c,v})=>{if(Math.abs(v-g.v)>g.v*.07||c.some(a=>a.v<g.v*.25))return;
+const out=c.filter(a=>a.p!='PICK'),after=[...mine.filter(x=>!out.includes(x)),g],gain=points(after)-points(mine);if(gain<(scored?.5:20)||!starts(after).has(g.id))return;
+const delta=total([...theirs.filter(x=>x!=g),...out])-total(theirs),youth=c.some(a=>a.p=='PICK'||a.age<=25)&&out.every(a=>a.age<=OLD[a.p][0]);
+if(look=='Rebuilder'?!youth:delta<(look=='Contender'?20:0))return;
+const fit=gain*(scored?40:1)+.5*Math.max(0,delta)-Math.abs(v-g.v);if(!best||fit>best.fit)best={c,gain,delta,fit}});
+if(!best)return;const u=sig?.get(g.id);
+let you=`${name(g)} would start for you${scored?` and add about ${best.gain.toFixed(1)} points a game`:''}.${weakAt(me,g.p)}`;
+if(u&&due(u))you+=' He has scored under his usage, so his price may be low right now.';
+if(u&&hot(u))you+=' He has been scoring above his usage, so do not add anything to this offer.';
+if(u&&u.hasEff&&u.eff<=.25)you+=' The risk is that his efficiency has been weak.';
+if(g.age>OLD[g.p][0])you+=` The risk is that he is ${fmtAge(g.age)} and will lose value.`;
+const lost=best.c.filter(x=>x.p!='PICK'&&myStarts.has(x.id));
+you+=lost.length?` You give up ${lost.map(name).join(' and ')} from your lineup, and it still comes out ahead.`:best.c.every(x=>x.p=='PICK')?' It costs picks only.':' Nothing you give up is in your best lineup.';
+const helps=best.c.filter(x=>x.p!='PICK').map(x=>x.p).find(p=>rank(t,p)>Math.ceil(n/2));
+const them=(look=='Rebuilder'?'They are rebuilding, and this gets them youth or picks.':best.delta>0?'It adds value to their lineup too.':'It is close to even in value for them.')+(helps?weakAt(t,helps):'');
+found.push({t,look,get:[g],give:best.c,you,them,mine:best.c[0].id,score:best.fit+(u&&due(u)?60:0)-(u&&hot(u)?120:0)})})}});
+const perTeam={},perMine={},perGet={},first=a=>a.map(x=>x.id).join();
+return found.sort((a,b)=>b.score-a.score).filter(o=>{if((perTeam[o.t]||0)>=2||(perMine[o.mine]||0)>=2||perGet[first(o.get)])return false;perTeam[o.t]=(perTeam[o.t]||0)+1;perMine[o.mine]=(perMine[o.mine]||0)+1;perGet[first(o.get)]=1;return true}).slice(0,6)}
+function offerList(st,picks,looks,path){const list=offers(st,picks,looks,path),sell=['tank','tear','retool','punt'].includes(path),say=l=>l.map(a=>`${a.p=='PICK'?esc(a.n):plink(a)} (${Math.round(a.v)})${inj(a)}`).join(' + ');
+return `<h3>Trade finder</h3><p><small>${sell?'Offers that move your older players for picks and youth.':'Offers that improve your starting lineup.'} Change your path above to see different ones.</small></p>${list.map(o=>`<div class="box" style="margin-bottom:8px"><p><strong>Get</strong> ${say(o.get)} from ${tn(o.t)} <small>${o.look}</small></p><p><strong>Give</strong> ${say(o.give)}</p><p><strong>Why do it:</strong> ${o.you}</p><p><strong>Why they might accept:</strong> ${o.them}</p><p><button data-offer="${o.get.map(a=>a.id).join(',')}|${o.give.map(a=>a.id).join(',')}">Open in calculator</button></p></div>`).join('')||`<p>No fair offer fits this path right now.${sell?'':' Try another path above.'}</p>`}`}
+const PICK_WEIGHT=[.75,.45,.25,.1],pickScore=list=>list.reduce((a,k)=>a+k.v*PICK_WEIGHT[k.round-1],0);
+let openCard='';
+const nth=r=>r+(r%100>10&&r%100<14?'th':['th','st','nd','rd'][r%10]||'th');
+// Every team's starter value at each position, plus pick capital, ranked across the league
+function strengths(picks){const every=rosters.map(lineup),n=rosters.length,cols=[...POS,'Picks'];
+const vals=cols.map(c=>c=='Picks'?picks.map(pickScore):every.map(l=>sum(l[c])));
+return cols.map((c,i)=>{const v=vals[i],avg=v.reduce((a,b)=>a+b,0)/n,ranks=v.map(x=>1+v.filter(y=>y>x).length),mine=c=='Picks'?[]:every[me][c];
+return{c,ranks,gap:(v[me]-avg)/(avg||1),age:mine.length?mine.reduce((a,x)=>a+x.age,0)/mine.length:null}})}
+const tier=(r,n)=>r<=Math.round(n*.35)?'hi':r<=Math.round(n*.65)?'mid':'lo';
+function cards(st,picks){const n=rosters.length,verdict=s=>s.gap<-.1?['Needs help','lo']:tier(s.ranks[me],n)=='hi'?['Strength','hi']:['Fine','mid'];
+const strong=st.filter(s=>verdict(s)[1]=='hi').map(s=>s.c=='Picks'?'picks':s.c),worst=st.slice(0,4).sort((a,b)=>a.gap-b.gap)[0];
+const head=`${strong.length?`You're strong at ${strong.join(' and ')}. `:''}${worst.gap<0?`Upgrade ${worst.c}.`:'No position is below average.'}`;
+const starters=openCard&&openCard!='Picks'?new Set(lineup(rosters[me])[openCard].map(x=>x.id)):null;
+const detail=!openCard?'<p><small>Select a card to see what is behind it.</small></p>':`<div class="box"><h3>Your ${openCard=='Picks'?'picks':openCard+'s'}</h3>${openCard=='Picks'?picks[me].map(k=>`<p>${k.label}${k.from!=me?` <small>from ${tn(k.from)}</small>`:''} (${Math.round(k.v)})</p>`).join('')||'<p>No picks found.</p>':rosters[me].map(by).filter(x=>x.p==openCard).sort((a,b)=>b.v-a.v).map(x=>`<p>${plink(x)} (${Math.round(x.v)})${inj(x)}${starters.has(x.id)?' <small>starter</small>':''}</p>`).join('')||'<p>None.</p>'}</div>`;
+return `<h3>${head}</h3><div class="cards">${st.map(s=>{const[word,cls]=verdict(s),pc=Math.round(Math.abs(s.gap)*100);return `<button data-card="${s.c}" class="card ${cls}${openCard==s.c?' open':''}"><b>${s.c}</b><span class="rank">${nth(s.ranks[me])}</span><span>${pc}% ${s.gap<0?'below':'above'} average</span><strong>${word}</strong><small>${s.c=='Picks'?picks[me].length+' picks':s.age==null?'No starter':'Starter age '+s.age.toFixed(1)}</small></button>`}).join('')}</div>${detail}`}
+// Two views: overall value of everything a team owns, or the scoring of its best starting lineup right now
+let rankBy='overall';
+function contenderTable(looks){const n=rosters.length,scored=P.some(x=>x.ppg>0),pts=x=>scored?x.ppg||0:x.v;
+const lines=rosters.map(r=>fill(r.map(by).map(x=>({...x,v:pts(x)})))),add=l=>l.reduce((a,x)=>a+x.v,0),byPos=POS.map(c=>lines.map(l=>add(l[c]))),total=lines.map(l=>add(Object.values(l).flat()));
+const rank=(v,i)=>1+v.filter(x=>x>v[i]).length,order=total.map((t,i)=>i).sort((a,b)=>total[b]-total[a]);
+return `<div class="scroll"><table><tr><th>Rank<th>Team<th>${scored?'Lineup PPG':'Starter value'}${POS.map(c=>`<th>${c}`).join('')}<th>Outlook<th>Starter age</tr>${order.map((i,k)=>`<tr><td>${k+1}<td>${i==me?'<strong>'+tn(i)+' (you)</strong>':tn(i)}<td>${scored?total[i].toFixed(1):Math.round(total[i])}${byPos.map(v=>`<td class="${tier(rank(v,i),n)}">${rank(v,i)}`).join('')}<td>${looks[i].label}<td>${looks[i].age.toFixed(1)}</tr>`).join('')}</table></div><p><small>${scored?"Ordered by the points per game of each team's best possible starting lineup this season. Players with no games count as zero, and injured players still count.":'No games have been played yet, so this is ordered by the value of each best starting lineup.'} Position columns are league ranks among starters.</small></p>`}
+function powerRankings(picks,looks,st){const n=rosters.length,pick=`<h3>Team rankings</h3><p>${[['overall','Overall'],['contender','Contender']].map(([k,t])=>`<button data-rank="${k}" class="${rankBy==k?'on':''}">${t}</button>`).join(' ')}</p>`;
+if(rankBy=='contender')return pick+contenderTable(looks);
+// Starters count fully, bench at half, and picks less the later the round
+const rows=rosters.map((r,i)=>{const start=sum(Object.values(lineup(r)).flat());return{i,total:start+.5*(sum(r.map(by))-start)+pickScore(picks[i])}}).sort((a,b)=>b.total-a.total);
+return `${pick}<div class="scroll"><table><tr><th>Rank<th>Team<th>Total${st.map(s=>`<th>${s.c}`).join('')}<th>Outlook<th>Starter age</tr>${rows.map((t,k)=>`<tr><td>${k+1}<td>${t.i==me?'<strong>'+tn(t.i)+' (you)</strong>':tn(t.i)}<td>${Math.round(t.total)}${st.map(s=>`<td class="${tier(s.ranks[t.i],n)}">${s.ranks[t.i]}`).join('')}<td>${looks[t.i].label}<td>${looks[t.i].age.toFixed(1)}</tr>`).join('')}</table></div><p><small>Total counts starters in full, bench players at half, and picks at 75% for a 1st, 45% for a 2nd, 25% for a 3rd and 10% for a 4th. The QB to Picks columns are league ranks: green near the top, yellow middle, red near the bottom. Contender and rebuilder come from what each team's best lineup scores and its max points, compared with the last playoff place.</small></p>`}
+// Typed entry in the trade calculator: an exact pick from the list, or the best match on Enter
+const assetName=p=>p.p=='PICK'?p.n:`${p.n} (${p.p}${p.t?', '+p.t:''})`;
+const plain=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g,'');
+function findAsset(text,exact){const free=sorted().filter(p=>!sides.flat().includes(p.id)),hit=free.find(p=>assetName(p)==text);if(hit||exact)return hit;
+const words=plain(text).split(' ').filter(Boolean);if(!words.length)return;const m=free.filter(p=>words.every(w=>plain(assetName(p)).includes(w)));
+// "2027 1st" with no early, mid or late means the mid pick
+return(m[0]?.p=='PICK'&&!words.some(w=>['early','mid','late'].includes(w))&&m.find(p=>p.p=='PICK'&&p.n.includes(' mid ')))||m[0]}
+function addAsset(input,exact){const i=input.dataset.find,p=findAsset(input.value,exact);if(!p)return false;sides[i].push(p.id);draw();$(`[data-find="${i}"]`)?.focus?.();return true}
+const V={
+values(){const list=visible();
+return `<h2>Player values</h2><p><button id="exp">Back up my rankings</button> <label>Restore a backup <input type="file" id="impown" accept=".json"></label></p><p class="bad">${status}</p>${synced?settings():''}<p>${['All',...POS,'PICK'].map(x=>`<button data-f="${x}" class="${x==filt?'on':''}">${x}</button>`).join(' ')} <input id="q" placeholder="Search players" value="${esc(q)}"></p>
+<p><small>Trend since preseason: <span class="up">▲ stock up</span>, <span class="down">▼ stock down</span>.</small> <button id="showpre">${showPre?'Hide preseason values':'Edit preseason values'}</button></p>
+<p><small>Type a value, then press Tab for the next player. Clear a box to use the formula.</small> <button id="resort">Re-sort list</button></p>
+<div class="scroll"><table><tr><th>Rank<th>Move<th>Player<th>Pos<th>Age<th>PPG<th>Value${showPre?'<th>Preseason':''}<th>Trend</tr>${list.map((p,i)=>`<tr><td>${i+1}<td><button data-up="${p.id}" data-by="-1" aria-label="Move up">▲</button> <button data-up="${p.id}" data-by="1" aria-label="Move down">▼</button><td>${plink(p)}${inj(p)}<td>${p.p}<td>${fmtAge(p.age)}<td>${p.ppg??'-'}<td><input type="number" min="0" max="1000" data-val="${p.id}" value="${Math.round(p.v)}" style="width:6em" aria-label="Value for ${esc(p.n)}">${showPre?`<td>${p.p=='PICK'?'-':`<input type="number" min="0" max="1000" data-pre="${p.id}" value="${preValue(p)??''}" style="width:5em" aria-label="Preseason value for ${esc(p.n)}">`}`:''}<td>${stock(trend(p))}</tr>`).join('')}</table></div>
+<details><summary>Import your own players (CSV)</summary><p>One per line: name,position,team,age,value,ppg,stat1,stat2,stat3. Stats follow the order on the player card.</p><textarea id="csv" rows="5"></textarea><button id="imp">Import players</button> <span id="msg" class="bad"></span></details>`},
+ktc(){if(!trio?.length){const all=sorted().filter(p=>p.p!='PICK').slice(0,200),pool=all.filter(p=>p.id!=lastShown);if(pool.length)trio=[lastShown=pool[Math.floor(Math.random()*pool.length)].id]}
+const p=trio?.length&&by(trio[0]);if(!p)return '<h2>Buy sell hold</h2><p>Loading players…</p>';const t=tally[p.sid]||{Buy:0,Hold:0,Sell:0};
+return `<h2>Buy sell hold</h2><p>Would you trade those picks for him? Buy means he is worth more, Hold means it is fair, and Sell means he is worth less. Votes are counted in this browser only.</p>
+<div class="box vote"><h3>${plink(p)}</h3><p>${p.p}, age ${fmtAge(p.age)}, ${p.ppg??'-'} PPG${inj(p)}</p><h2>${p.p}${sorted().filter(x=>x.p==p.p).indexOf(p)+1} · ${Math.round(p.v)}</h2><p><small>Position rank and value. Overall rank ${sorted().filter(x=>x.p!='PICK').indexOf(p)+1}.</small></p><p>Worth about: <b>${pickWorth(p.v)}</b></p>
+<div class="choices">${['Buy','Hold','Sell'].map(c=>`<button data-k="${p.id}:${c}">${c}</button>`).join('')}</div><p><small>${t.Buy} buy, ${t.Hold} hold, ${t.Sell} sell</small></p><button id="next">Skip</button></div><p class="voted"><small>${lastVote}</small></p>`},
+trade(){const [a,b]=sides.map(s=>s.map(by)),A=pack(a),B=pack(b),d=A-B,even=Math.abs(d)<=Math.max(A,B)*.05;
+const fill=!even&&a.length&&b.length?sorted().filter(p=>!sides.flat().includes(p.id)).sort((x,y)=>Math.abs(pack([...(d>0?b:a),x])-Math.max(A,B))-Math.abs(pack([...(d>0?b:a),y])-Math.max(A,B)))[0]:null;
+return `<h2>Trade calculator</h2>${synced?settings():''}<div class="row">${[a,b].map((s,i)=>`<div class="box"><h3>Side ${'AB'[i]} receives: ${i?B:A}</h3><p><input data-find="${i}" list="assets${i}" placeholder="Type a player or pick, then Enter" autocomplete="off" aria-label="Type a player or pick for side ${'AB'[i]}" style="width:100%;box-sizing:border-box"><datalist id="assets${i}">${sorted().filter(p=>!sides.flat().includes(p.id)).map(p=>`<option value="${esc(assetName(p))}">`).join('')}</datalist></p><select data-add="${i}">${opts(sorted(),'Add a player or pick')}</select>${s.map(p=>`<p>${plink(p)} (${Math.round(p.v)})${inj(p)} <button data-rm="${i}:${p.id}">Remove</button></p>`).join('')}</div>`).join('')}</div>
+<h3>${!a.length||!b.length?'Add players to both sides.':even?'Fair trade (within 5%).':`Side ${d>0?'A':'B'} wins by ${Math.abs(d)}.`}</h3>${fill?`<p>To balance it, add someone like ${esc(fill.n)} (${fill.v}) to side ${d>0?'B':'A'}.</p>`:''}<p><small>Packages are discounted, so one star outweighs several bench players of the same total.</small></p>
+${timingBox()}`},
+team(){if(!rosters.length)return `<h2>Team gap analyzer</h2>${syncBox()}`;const picksByTeam=teamPicks(),looks=outlooks();
+const st=strengths(picksByTeam),dir=direction(st,picksByTeam,looks);
+return `<h2>Team gap analyzer</h2>${syncBox()}
+<p><select id="me">${rosters.map((_,i)=>`<option value="${i}" ${i==me?'selected':''}>${tn(i)}</option>`).join('')}</select></p>
+${cards(st,picksByTeam)}
+${dir.html}
+${powerRankings(picksByTeam,looks,st)}
+${offerList(st,picksByTeam,dir.looks,dir.path)}
+${myPicks(picksByTeam)}
+<h3>Roster</h3>${rosters[me].map(by).sort((a,b)=>b.v-a.v).map(p=>`<p>${p.p} ${plink(p)} (${Math.round(p.v)})${inj(p)}</p>`).join('')}`}};
+// Trades are kept in this browser. Each run reads more leagues, spreading from your league mates to the people in those leagues.
+let crawl=load('wr-crawl',null)||{done:[],users:[],expanded:[],trades:[]};
+trades=crawl.trades;found=crawl.done.length;
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),show=()=>{if(tab()=='trades')draw()};
+// Records and rosters for a league, plus an early, mid or late call for each traded pick
+async function teamInfo(id,playoffs=6){const rs=await api(`league/${id}/rosters`).catch(()=>[]);if(!Array.isArray(rs)||!rs.length)return null;
+const games=await api(`league/${id}/winners_bracket`).catch(()=>[]);
+const worth=new Map(P.filter(x=>x.p!='PICK').map(x=>[x.sid,x.v])),ids=rs.map(x=>x.roster_id);
+const ranked=rs.map(x=>[...(x.players||[])].sort((a,b)=>(worth.get(b)||0)-(worth.get(a)||0)));
+const strength=ranked.map(l=>l.slice(0,10).reduce((a,k)=>a+(worth.get(k)||0),0)),pf=rs.map(x=>x.settings?.ppts||x.settings?.fpts||0),score=rs.map((x,i)=>(x.settings?.wins||0)*1e5+pf[i]),played=pf.some(v=>v>0);
+const teams=Object.fromEntries(rs.map((x,i)=>[x.roster_id,[x.settings?.wins||0,x.settings?.losses||0,played?1+pf.filter(v=>v>pf[i]).length:0,ranked[i].slice(0,12),rs.length]]));
+const tierOf=(rid,year)=>{const o=ids.indexOf(rid),y=year-season;if(o<0||y<1)return;let t=rankPct(strength,o);if(y==1&&played)t=draftOrder(rs.map((x,i)=>({rid:x.roster_id,wins:x.settings?.wins||0,points:x.settings?.fpts||0,max:pf[i]})),games,playoffs).indexOf(o)/Math.max(1,rs.length-1);else t=.5+(t-.5)*(y==2?.75:.6);return t<.34?'early':t<.67?'mid':'late'};
+return{teams,tierOf}}
+const teamLine=(t,rid)=>{const x=crawl.lg?.[t.lid]?.[rid];if(!x)return '';const[w,l,rank,players,n]=x;
+return `<details><summary><small>${w}-${l}${rank?`, ${nth(rank)} of ${n} in points`:''}. View roster</small></summary><small>${players.map(pname).join(', ')}</small></details>`};
+async function collect(){busy=true;if(crawl.season!=season)crawl={season,done:[],users:[],expanded:[],trades:[]};
+const done=new Set(crawl.done),checked=new Set(crawl.users),expanded=new Set(crawl.expanded),got=new Map(crawl.trades.map(t=>[t.transaction_id,t])),pool=new Set(owners),queue=new Map(),goal=done.size+(done.size?100:40);
+const keep=()=>{trades=[...got.values()].sort((a,b)=>b.status_updated-a.status_updated).slice(0,4000);found=done.size;Object.assign(crawl,{done:[...done],users:[...checked],expanded:[...expanded],trades});save('wr-crawl',crawl)};
+try{while(done.size<goal){
+if(!queue.size){const user=[...pool].find(u=>!checked.has(u));
+if(user){for(const l of await api(`user/${user}/leagues/nfl/${season}`).catch(()=>[]))if(l.settings?.type==2&&!done.has(l.league_id))queue.set(l.league_id,l);checked.add(user)}
+else{const next=[...done].find(id=>!expanded.has(id));if(!next)break;(await api(`league/${next}/users`).catch(()=>[])).forEach(u=>pool.add(u.user_id));expanded.add(next)}
+await wait(100);continue}
+const[id,l]=queue.entries().next().value;queue.delete(id);
+status=`Reading league ${done.size+1} of up to ${goal}… ${got.size} trades so far. Keep this page open.`;show();
+const[weeks,info]=await Promise.all([Promise.all(Array.from({length:18},(_,w)=>api(`league/${id}/transactions/${w+1}`).catch(()=>[]))),teamInfo(id,l.settings?.playoff_teams||6)]);
+const sf=(l.roster_positions||[]).some((x,j,a)=>x=='SUPER_FLEX'||(x=='QB'&&a.indexOf('QB')!=j));
+weeks.flat().filter(t=>t.type=='trade'&&t.status=='complete').forEach(t=>got.set(t.transaction_id,{transaction_id:t.transaction_id,status_updated:t.status_updated,roster_ids:t.roster_ids,adds:t.adds,lid:id,draft_picks:(t.draft_picks||[]).map(k=>({season:k.season,round:k.round,owner_id:k.owner_id,tier:k.round<4?info?.tierOf(k.roster_id,+k.season):undefined})),waiver_budget:t.waiver_budget,sf,size:l.total_rosters,tep:l.scoring_settings?.bonus_rec_te>0}));
+if(info&&weeks.flat().some(t=>t.type=='trade'))(crawl.lg||={})[id]=info.teams;
+done.add(id);if(done.size%10==0)keep();
+// about 18 calls per league; this pause keeps well under Sleeper's limit of 1,000 a minute
+await wait(2000)}
+status=done.size?'':'No dynasty leagues found for your league mates.'}catch(e){status='Trade collection stopped. Press the button to carry on.'}
+keep();busy=false;show()}
+const pname=id=>{const x=all?.[id];return esc(x?x.full_name||x.first_name+' '+x.last_name:id)};
+const side=(t,rid)=>[...Object.entries(t.adds||{}).filter(([,v])=>v==rid).map(([k])=>P.some(x=>x.sid==k)?`<a class="pl" href="#player-${encodeURIComponent(k)}">${pname(k)}</a>`:pname(k)),...(t.draft_picks||[]).filter(k=>k.owner_id==rid).map(k=>`${esc(k.season)} ${k.tier?esc(k.tier)+' ':''}${ORD[k.round-1]||'round '+ +k.round}`),...(t.waiver_budget||[]).filter(k=>k.receiver==rid).map(k=>`$${+k.amount} waiver budget`)].join(', ')||'Nothing listed';
+// Who won a real trade. Values only move when your call disagrees with them, then stop once they agree.
+let calls=load('wr-tradevotes',{});
+const WIN={AA:'Team A fleece',A:'Team A wins',F:'Fair',B:'Team B wins',BB:'Team B fleece'},LEVEL={AA:2,A:1,F:0,B:-1,BB:-2},KEY={2:'AA',1:'A',0:'F','-1':'B','-2':'BB'},ORD=['1st','2nd','3rd','4th'];
+// What each team received, matched to players and picks on this site. Null if anything cannot be priced.
+function assets(t,rid){const list=[...Object.entries(t.adds||{}).filter(([,v])=>v==rid).map(([k])=>P.find(x=>x.sid==k)),
+...(t.draft_picks||[]).filter(k=>k.owner_id==rid).map(k=>P.find(x=>x.sid==`pick:${k.season} ${k.round<4?(k.tier||'mid')+' ':''}${ORD[k.round-1]}`))];return list.length&&list.every(Boolean)?list:null}
+function judge(id,choice){const t=trades.find(t=>t.transaction_id==id);if(!t||calls[id])return;const[a,b]=t.roster_ids.map(r=>assets(t,r)),call={c:choice,d:{}};
+if(!a||!b)call.note='Saved. Values did not change because part of this trade has no value here.';
+else if(t.sf!=(cfg.qb=='2'))call.note='Saved. Values did not change because this league has a different QB format from your settings.';
+else{const A=pack(a),B=pack(b),// within 5% is fair, up to 20% is a win, more is a fleece
+gap=Math.abs(A-B)/(Math.max(A,B)||1),now=(gap<=.05?0:gap<=.2?1:2)*(A>B?1:-1),diff=LEVEL[choice]-now,dir=Math.sign(diff);
+call.note=`Your values said: ${WIN[KEY[now]]}. `+(dir?'They moved a little toward your call.':'You agree, so nothing changed.');
+if(dir)[[a,dir],[b,-dir]].forEach(([side,sign])=>side.forEach(x=>{const d=sign*Math.max(1,Math.round(6*Math.abs(diff)/side.length));call.d[x.sid]=(call.d[x.sid]||0)+d}))}
+calls[id]=call;shift(call.d,1)}
+function unjudge(id){const call=calls[id];if(!call)return;delete calls[id];shift(call.d,-1)}
+function shift(d,way){for(const[sid,n]of Object.entries(d)){votes[sid]=(votes[sid]||0)+way*n;if(own[sid]!=null)own[sid]+=way*n}save('wr-votes2',votes);save('wr-own2',own);save('wr-tradevotes',calls);compute()}
+const ballot=t=>{if(t.roster_ids.length!=2)return '';const id=t.transaction_id,c=calls[id];
+return c?`<p>You picked <strong>${WIN[c.c]}</strong>. <button data-unjudge="${id}">Undo</button><br><small>${c.note}</small></p>`:`<p>Who wins? ${Object.entries(WIN).map(([k,v])=>`<button data-judge="${id}:${k}">${v}</button>`).join(' ')}</p>`};
+function tradeCard(t){return (t=>`<div class="box" style="margin-bottom:8px"><small>${new Date(t.status_updated).toLocaleDateString()}, ${t.size} teams, ${t.sf?'superflex':'1QB'}${t.tep?', TE premium':''}</small>${t.roster_ids.map((id,j)=>`<div><strong>Team ${'ABCDEF'[j]} gets:</strong> ${side(t,id)}${teamLine(t,id)}</div>`).join('')}${ballot(t)}</div>`)(t)}
+function tradeList(){const want=tq.toLowerCase(),list=trades.filter(t=>(fmt=='All'||(fmt=='Superflex')==t.sf)&&(!want||Object.keys(t.adds||{}).some(k=>pname(k).toLowerCase().includes(want))));
+return `<p><small>${list.length} matching trades from ${found} leagues. Showing the newest 40. Early, mid or late is an estimate from the original team\'s record, points and roster.${list.some(t=>!t.lid)?' Older saved trades have no team details; press Start over to collect them again.':''}</small></p>`+list.slice(0,40).map(tradeCard).join('')}
+V.bhs=()=>V.ktc();
+// What a player is worth in next year's picks. From a mid 1st up, other packages of equal value are listed too.
+function pickWorth(v){const year=yrNow+1,list=P.filter(x=>x.p=='PICK'&&x.sid.startsWith(`pick:${year} `)).sort((a,b)=>b.v-a.v);if(!list.length)return '';
+const name=x=>x.n.slice(String(year).length+1),top=list[0],mid=list[1]||top;
+if(v<mid.v*.97){// one pick: the best he reaches, allowing 3% short
+const x=list.find(x=>v>=x.v*.97),last=list.at(-1);return x?`${year} ${name(x)}`:v>=last.v*.75?`${year} ${name(last)}`:`less than a ${year} ${name(last)}`}
+const high=list.filter(x=>/ (1st|2nd)$/.test(x.n)),options=[];
+const add=c=>options.push({c,miss:Math.abs(pack(c)-v)/v});
+high.forEach((a,i)=>{add([a]);if(/1st$/.test(a.n))high.slice(i).forEach((b,j)=>{add([a,b]);if(v>top.v*1.4)high.slice(i+j).forEach(c=>add([a,b,c]))})});
+options.sort((a,b)=>a.c.length-b.c.length||a.miss-b.miss);
+let pick=options.filter(o=>o.miss<=.04);
+// the closest of each size first, so the choices are different from each other
+pick=[...pick.filter((o,i)=>pick.findIndex(q=>q.c.length==o.c.length)==i),...pick.filter((o,i)=>pick.findIndex(q=>q.c.length==o.c.length)!=i)].slice(0,3).sort((a,b)=>a.c.length-b.c.length);
+if(!pick.length)pick=[options.reduce((a,b)=>b.miss<a.miss?b:a)];
+const say=c=>[...new Set(c)].map(x=>{const n=c.filter(y=>y==x).length;return n>1?`${n} ${name(x)}s`:name(x)}).join(' + ');
+return `${year} ${pick.map(o=>say(o.c)).join(', or ')}`}
+V.trades=()=>`<h2>Trade database</h2>${!owners.length?'<p>Sync your league on My teams first.</p>':`<p><button id="collect" ${busy?'disabled':''}>${found?'Add 100 more leagues':'Collect trades'}</button> ${found&&!busy?'<button id="reset">Start over</button>':''} <span>${status}</span></p><p><input id="tq" placeholder="Search a player" value="${esc(tq)}"> <select id="fmt">${['All','Superflex','1QB'].map(x=>`<option ${x==fmt?'selected':''}>${x}</option>`).join('')}</select></p><div id="tl">${tradeList()}</div>`}`;
+let adv=load('wr-stats',{head:[],rows:[]}),apos='All',acol=-1,aq='',ayear='';
+// Past seasons come from stats_history.js (written by the R script); the current one is in adv
+const shist=window.DYNASTY_HIST||{current:'',seasons:{}},viewStats=()=>shist.seasons[ayear]||adv;
+const BASE='Team,G,PPR points,PPR PPG,Std points,Snaps,Snap %',RECV='Targets,Rec,Rec yds,Rec TD,YAC,Target share %',WIDE=RECV+',Air yds,aDOT,Air yds share %,WOPR,EPA per target,Catch % over expected,Separation,Cushion';
+const SHOW={QB:'Comp,Pass att,Comp %,Pass yds,Pass TD,INT,CPOE,EPA per att,Carries,Rush yds,Rush TD',RB:'Carries,Rush yds,Rush TD,EPA per rush,Rush success %,Explosive run %,RYOE per att,'+RECV,WR:WIDE,TE:WIDE};
+const HIDDEN=['Draft year','Draft pick','Team TD luck','TD over expected','Cushion'],KNOWN=new Set([BASE,...Object.values(SHOW)].join().split(',')),relevant=(h,pos=apos)=>HIDDEN.includes(h)?false:!KNOWN.has(h)||(BASE+','+SHOW[pos]).split(',').includes(h);
+V.adv=()=>{const now=adv;adv=viewStats();try{return statsPage(now)}finally{adv=now}};
+const statsPage=now=>{const years=Object.keys(shist.seasons).sort().reverse(),rows=adv.rows.filter(c=>apos=='All'?POS.includes(c[1]):c[1]==apos),cols=adv.head.map((h,i)=>i).filter(i=>i>1&&adv.head[i]!='ID'&&relevant(adv.head[i])&&rows.some(c=>c[i]));// PPR points per game sits right after standard points
+const ppgAt=adv.head.indexOf('PPR PPG'),std=adv.head.indexOf('Std points');if(cols.includes(ppgAt)&&cols.includes(std)){cols.splice(cols.indexOf(ppgAt),1);cols.splice(cols.indexOf(std)+1,0,ppgAt)}
+if(!cols.includes(acol))acol=cols.find(i=>adv.head[i]=='PPR points')??cols[0];rows.sort((a,b)=>(b[acol]===''?-1e9:+b[acol])-(a[acol]===''?-1e9:+a[acol]));
+return `<h2>Player stats</h2><p><label>Load fantasy_stats.csv and game_logs.csv <input type="file" id="advf" accept=".csv" multiple></label></p><p>${years.length?`<label>Season <select id="ayear"><option value="">${shist.current}</option>${years.map(y=>`<option ${y==ayear?'selected':''}>${y}</option>`).join('')}</select></label>`:'<small>For past seasons, run the newest R script.</small>'}</p><p>${['All',...POS].map(x=>`<button data-a="${x}" class="${x==apos?'on':''}">${x}</button>`).join(' ')} <input id="aq" placeholder="Search players" value="${esc(aq)}">${adv.head.includes('Snaps')||adv.head.includes('Snap %')?` <small>Only players with at least ${apos=='All'?'the position minimum of':SNAPS_PER_GAME[apos]} snaps per team game are shown${adv.head.includes('Snaps')?'':', estimated from Snap %'}.</small>`:' <small>For the snap filter, run the newest R script and load the new file.</small>'}</p>${gameLog()}${rows.length?`<p><small>Percentile at the position: <span style="background:rgba(40,160,80,.32)">green 65+</span>, <span style="background:rgba(232,180,0,.30)">yellow 35 to 65</span>, <span style="background:rgba(214,57,43,.30)">red below 35</span>. For interceptions, fewer is better.</small></p><p><small>Select a column to sort. Data: nflverse and NFL Next Gen Stats.</small></p><div class="scroll" id="st">${statTable(rows,cols)}</div>`:'<p>No stats loaded yet. Run build_fantasy_stats.R, then choose the file it creates.</p>'}`};
+// Percentile colors within the position. Players with very few games are left out of the comparison.
+function grader(rows,cols){const g=adv.head.indexOf('G'),most=Math.max(0,...rows.map(c=>+c[g]||0)),pool=rows.filter(c=>g<0||+c[g]>=most/4),sorted={};
+cols.forEach(i=>{if(!['Team','G','Cushion','Team TD luck','TD over expected'].includes(adv.head[i]))sorted[i]=pool.filter(c=>c[i]!==''&&c[i]!=null).map(c=>+c[i]).filter(v=>!isNaN(v))});
+return(c,i)=>{const a=sorted[i];if(!a?.length||c[i]===''||c[i]==null||isNaN(+c[i]))return '';const v=+c[i];let p=100*(a.filter(x=>x<v).length+a.filter(x=>x==v).length/2)/a.length;if(adv.head[i]=='INT')p=100-p;return p<35?'lo':p<65?'mid':'hi'}}
+// Automatic cutoff: at least this many snaps for each game the player's team has played
+const SNAPS_PER_GAME={QB:1,RB:10,WR:15,TE:15};
+// Uses the Snaps column, or estimates it from Snap % (about 63 offensive snaps in a game) for older files
+const qualified=rows=>{const at=k=>adv.head.indexOf(k),g=at('G'),n=at('Snaps'),pc=at('Snap %');if(g<0||(n<0&&pc<0))return rows;const games=Math.max(0,...adv.rows.map(c=>+c[g]||0));
+return rows.filter(c=>{const snaps=n>=0&&c[n]?+c[n]:pc>=0&&c[pc]?c[pc]/100*c[g]*63:null;return snaps===null||snaps>=SNAPS_PER_GAME[c[1]]*games})};
+const statTable=(all,cols,rows=qualified(all),grade=apos=='All'?(g=>(c,i)=>g[c[1]](c,i))(Object.fromEntries(POS.map(p=>[p,grader(rows.filter(c=>c[1]==p),cols)]))):grader(rows,cols))=>`<table><tr><th>Player${cols.map(i=>`<th><button data-s="${i}" class="${i==acol?'on':''}">${esc(adv.head[i])}</button>`).join('')}</tr>${rows.filter(c=>c[0].toLowerCase().includes(aq.toLowerCase())).map(c=>`<tr><td><button data-g="${adv.rows.indexOf(c)}">${esc(c[0])}</button>${apos=='All'?` <small>${esc(c[1])}</small>`:''}${cols.map(i=>`<td class="${grade(c,i)}">${esc(c[i]||'-')}`).join('')}</tr>`).join('')}</table>`;
+let logs={head:[],rows:[]},gp=null,gy='';
+function gameLog(){if(!gp)return '<p><small>Select a player to see weekly game logs.</small></p>';
+const h=logs.head,at=n=>h.indexOf(n),id=gp[adv.head.indexOf('ID')];
+const mine=logs.rows.filter(c=>id&&at('ID')>-1?c[at('ID')]==id:c[at('name')]==gp[0]&&c[at('position')]==gp[1]);
+if(!mine.length)return `<div class="box"><h3>${esc(gp[0])}</h3><p>No game logs found. Load game_logs.csv.</p></div>`;
+const years=[...new Set(mine.map(c=>c[at('Season')]))].sort().reverse();if(!years.includes(gy))gy=years[0];
+const games=mine.filter(c=>c[at('Season')]==gy).sort((a,b)=>a[at('Week')]-b[at('Week')]),cols=h.map((n,i)=>i).filter(i=>!['ID','name','position','Season'].includes(h[i])&&relevant(h[i],gp[1])&&games.some(c=>c[i]));
+return `<div class="box"><h3>${esc(gp[0])}</h3><p>${years.map(y=>`<button data-y="${esc(y)}" class="${y==gy?'on':''}">${esc(y)}</button>`).join(' ')} <button id="closelog">Close</button></p><div class="scroll"><table><tr>${cols.map(i=>`<th>${esc(h[i])}`).join('')}</tr>${games.map(c=>`<tr>${cols.map(i=>`<td>${esc(c[i]||'-')}`).join('')}</tr>`).join('')}</table></div></div>`}
+const parseCsv=x=>{const[head,...rows]=x.trim().split(/\r?\n/).map(l=>l.split(',').map(c=>c.replace(/^"|"$/g,'')));return{head,rows}};
+fetch('fantasy_stats.csv',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(x=>{adv=parseCsv(x);draw()}).catch(()=>{});
+fetch('game_logs.csv',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(x=>{logs=parseCsv(x);draw()}).catch(()=>{});
+// Rookie draft hub. Snapshot of public mock drafts and dynasty rookie rankings, Dec 30, 2026: [name, position, school, projected NFL pick, dynasty rank]
+const CLASS_YEAR=2027,CLASS=[["Jeremiah Smith","WR","Ohio State",1,1],["Drew Mestemaker","QB","Oklahoma State",3,2],["Charlie Becker","WR","Indiana",10,3],["CJ Carr","QB","Notre Dame",6,6],["Darian Mensah","QB","Miami",12,4],["Nick Marsh","WR","Indiana",18,6],["Jadan Baugh","RB","Florida",24,6],["Austin Simmons","QB","Missouri",10,8],["Ryan Coleman-Williams","WR","Alabama",35,9],["Reed Harris","WR","Arizona State",21,10],["KJ Duff","WR","Rutgers",34,10],["Trey'Dez Green","TE","LSU",26,12],["Kewan Lacy","RB","Ole Miss",87,11],["Trinidad Chambliss","QB","Ole Miss",25,14],["Jamari Johnson","TE","Oregon",30,15],["Bryant Wesco Jr.","WR","Clemson",62,16],["Arch Manning","QB","Texas",24,17],["Dylan Riley","RB","Boise State",72,18],["DeSean Bishop","RB","Tennessee",69,19],["LJ Martin","RB","BYU",103,20],["Wyatt Young","WR","Oklahoma State",138,21],["Isaac Brown","RB","Louisville",82,22],["Wayshawn Parker","RB","Utah",137,23],["Jackson Harris","WR","LSU",21,25],["Cam Coleman","WR","Texas",33,16],["Ryan Wingo","WR","Texas",123,27],["Luke Reynolds","TE","Virginia Tech",105,28],["Deuce Alexander","WR","Ole Miss",70,29],["Jayden Maiava","QB","USC",87,32],["Mark Fletcher Jr.","RB","Miami",110,35],["Brendan Sorsby","QB","Cincinnati",60,40],["Nate Frazier","RB","Georgia",115,42],["Ahmad Hardy","RB","Missouri",78,12],["Gio Lopez","QB","Wake Forest",0,39],["Antwan Raymond","RB","Rutgers",0,36],["Wayne Knight","RB","UCLA",0,37],["Waymond Jordan","RB","USC",0,38],["Carlos Hernandez","WR","Wake Forest",174,34],["Eli Gillman","RB","Montana",0,31],["Collin Dixon","WR","Illinois",0,33],["Lee Beebe Jr.","RB","Indiana",0,41],["Keyjuan Brown","RB","Louisville",168,43],["Easton Messer","WR","Florida Atlantic",0,44],["Mario Craver","WR","Texas A&M",0,45],["Amare Thomas","WR","Houston",50,46],["Justice Haynes","RB","Georgia Tech",167,47],["TJ Moore","WR","Clemson",150,48],["Jordan Faison","WR","Notre Dame",93,49],["Gavin Freeman","WR","Baylor",0,50],["Omarion Miller","WR","Arizona State",0,51],["Justin Bowick","WR","Oklahoma State",0,52],["Isaiah Sategna III","WR","Oklahoma",163,53],["Terrance Carter Jr.","TE","Texas Tech",99,54],["Conner Weigman","QB","Houston",67,55],["Cooper Barkate","WR","Miami",0,56],["Tre Richardson","WR","Louisville",0,57],["Isaiah Horton","WR","Texas A&M",0,58],["Junior Sherrill","WR","Vanderbilt",95,59],["Gunner Stockton","QB","Georgia",148,60],["Chris Marshall","WR","Arkansas",154,61],["Cam Cook","RB","West Virginia",170,62],["Hollywood Smothers","RB","Texas",165,63]];
+let rkEdit=Object.fromEntries(Object.entries(load('wr-rookies',{})).filter(([,e])=>e.v!=null).map(([k,e])=>[k,{v:e.v}])),rkPos='All';
+const between=(t,x)=>{if(x<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++){const[a,b]=t[i-1],[c,d]=t[i];if(x<=c)return b+(d-b)*(x-a)/(c-a)}return t.at(-1)[1]};
+const CAPITAL=[[1,800],[3,700],[8,600],[15,520],[22,450],[32,400],[48,330],[64,290],[100,220],[150,140],[260,60]],BOARD=[[1,800],[2,680],[3,620],[4,580],[6,500],[10,425],[14,375],[18,345],[22,320],[30,275],[42,180],[60,90]];
+// Half NFL draft capital, half where dynasty drafters are ranking him
+// Once the draft happens, draft_picks.js (written by the R script) replaces the projections
+function rookieBoard(){const real=Object.fromEntries(Object.entries(window.DYNASTY_DRAFT||{}).map(([k,v])=>[norm(k),v])),held=Object.keys(real).length>0;
+return CLASS.map(([name,pos,school,mock,rank])=>{const pick=real[norm(name)],nfl=pick??(held?0:mock);
+// quarterbacks are marked down; a player with no projected or actual pick counts as a late one
+const qb=pos=='QB'?(cfg.qb=='1'?.62:.88):1,capital=between(CAPITAL,nfl||200)*({RB:1.08,TE:.85}[pos]||1),formula=Math.round((capital+between(BOARD,rank))/2*qb),own=rkEdit[name]?.v;
+return{name,pos,school,nfl,rank,v:own??formula,edited:own!=null,drafted:pick!=null,held}}).sort((a,b)=>b.v-a.v||a.rank-b.rank)}
+const slotName=(i,n)=>`${Math.floor(i/n)+1}.${String(i%n+1).padStart(2,'0')}`;
+// Where each of my picks falls, and who should still be on the board there
+function myPicks(picks){const n=rosters.length,board=rookieBoard(),played=info.some(t=>t.pf>0),strength=rosters.map(r=>sum(Object.values(lineup(r)).flat()));
+const order=played?draftOrder(info.map(t=>({rid:t.rid,wins:t.wins,points:t.fpts??t.pf,max:t.pf}))):info.map((_,i)=>i).sort((a,b)=>strength[a]-strength[b]);
+const mine=picks[me],now=mine.filter(k=>k.year==CLASS_YEAR).map(k=>({...k,i:(k.round-1)*n+order.indexOf(k.from)})).sort((a,b)=>a.i-b.i),later=mine.filter(k=>k.year!=CLASS_YEAR),say=x=>`${esc(x.name)} <small>${x.pos}, ${x.v}</small>`;
+return `<h3>Draft picks</h3>${now.length?`<div class="scroll"><table><tr><th>${CLASS_YEAR} pick<th>Value<th>Likely there<th>Also consider</tr>${now.map(k=>{const a=board.slice(k.i,k.i+3);return `<tr><td>${slotName(k.i,n)}${k.from!=me?` <small>from ${tn(k.from)}</small>`:''}<td>${Math.round(k.v)}<td>${a[0]?say(a[0]):'Past the listed players'}<td>${a.slice(1).map(say).join('<br>')}</tr>`}).join('')}</table></div>`:`<p>No ${CLASS_YEAR} picks.</p>`}
+${later.map(k=>`<p>${k.label}${k.from!=me?` <small>from ${tn(k.from)}</small>`:''} (${Math.round(k.v)})</p>`).join('')}<p><small>Teams that miss the playoffs pick first, lowest max points first. Playoff teams follow in the order they are knocked out, with lower max points picking earlier on a tie. Teams still alive are placed by max points until their games finish. This assumes league mates draft in the order of the <a class="pl" href="#rookies">rookie board</a>. Later years are early, mid or late estimates.</small></p>`}
+V.rookies=()=>{const board=rookieBoard(),n=rosters.length||+cfg.n;
+return `<h2>${CLASS_YEAR} rookie draft</h2><h3>Rookie board</h3><p>${['All',...POS].map(x=>`<button data-rk="${x}" class="${x==rkPos?'on':''}">${x}</button>`).join(' ')} ${Object.keys(rkEdit).length?'<button data-rkreset="1">Undo my changes</button>':''}</p>
+<div class="scroll"><table><tr><th>Rookie slot<th>Player<th>School<th>Your value<th>${board[0]?.held?'NFL pick':'Projected NFL pick'}<th>Worth about</tr>${board.map((x,i)=>rkPos!='All'&&x.pos!=rkPos?'':`<tr><td>${slotName(i,n)}<td><strong>${esc(x.name)}</strong> <small>${x.pos}</small><td>${esc(x.school)}<td><input type="number" min="0" max="1000" value="${x.v}" data-rkv="${esc(x.name)}" aria-label="Value for ${esc(x.name)}" style="width:5.5em"><td>${x.drafted?x.nfl:x.held?'Undrafted':x.nfl||'-'}<td style="white-space:normal;min-width:11em">${pickWorth(x.v)||'-'}</tr>`).join('')}</table></div>
+<p><small>Values start from NFL draft position and dynasty rookie rankings, with quarterbacks marked down. Type over a value to change it, or clear the box to reset it. Projections were gathered on Dec 30, 2026; actual picks replace them once the draft has happened and the R script has run. Players can still decide to stay in school. Sources: The Draft Room, BearsTalk, CBS Sports, Draft Sharks, Dynasty Trade Lab, Clutch Dynasty and Gridiron Experts.</small></p>`};
+// Home page
+const TILES=[['values','Player values','Your dynasty rankings, with risers and fallers.','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+['trade','Trade calculator','Weigh players and picks on both sides.','<path d="M4 8h15l-4-4M20 16H5l4 4"/>'],
+['adv','Stats','Advanced numbers and weekly game logs.','<path d="M3 17l5-6 4 3 8-9M15 5h5v5"/>'],
+['team','My teams','Find your holes, trade partners and offers.','<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/>'],
+['trades','Trade database','Real dynasty trades from Sleeper leagues.','<path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/>'],
+['rookies','Rookie draft','The 2027 class, ranked and valued.','<path d="M12 3l2.700 5.500 6 .9-4.400 4.200 1 6-5.300-2.800-5.300 2.800 1-6L3.300 9.400l6-.9z"/>'],
+['bhs','Buy sell hold','Vote on whether a player is priced right.','<path d="M7 11v9H4v-9zM7 11l4-8c2 0 3 1 2.500 3L13 9h6c1.500 0 2 1 1.700 2.300L19 19c-.3 1-1 1.500-2 1.500H7"/>']];
+V.home=()=>`<div class="hero"><svg class="logo big" viewBox="0 0 140 120" aria-hidden="true"><g transform="rotate(-32 70 60)"><path d="M6 60C28 14 112 14 134 60 112 106 28 106 6 60z" fill="#5b8cff"/><path d="M42 68L60 52l18 12 22-20" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g fill="#ffffff"><circle cx="42" cy="68" r="7"/><circle cx="60" cy="52" r="7"/><circle cx="78" cy="64" r="7"/><circle cx="100" cy="44" r="7"/></g></g></svg><h2>Win your dynasty league</h2><p>Player values, trades and roster advice built around your Sleeper league.</p></div>
+<div class="tiles">${TILES.map(([k,t,d,icon])=>`<button data-t="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span><b>${t}</b><span>${d}</span></span></button>`).join('')}</div>
+${rosters.length?'':syncBox()}`;
+let lastShown=null,lastVote='';
+// Career value: past seasons are estimated from that season's scoring and age, future ones from the age curve
+const yearStats={};let cmp=[],careerBusy=false,careerFail=false;
+const LINES=['var(--turf)','#ff8a3d','#3ddc97','#e879f9'];
+const seasonNow=()=>season||yrNow;
+const rookieYear=p=>seasonNow()-(all?.[p.sid]?.years_exp??0);
+function draftInfo(p){const h=adv.head,y=h.indexOf('Draft year'),n=h.indexOf('Draft pick');if(y<0||n<0)return null;const c=adv.rows.find(c=>norm(c[0])==norm(p.n)&&c[1]==p.p);return c&&c[n]?{year:+c[y],pick:+c[n]}:null}
+// A rough starting price from where the NFL drafted him
+const draftValue=(p,n)=>Math.round((n<=5?650:n<=15?550:n<=32?475:n<=64?380:n<=100?300:180)*(p.p=='QB'&&cfg.qb=='1'?.7:1));
+// Past trades: follow each league from the trade database back through earlier seasons
+const past=window.DYNASTY_PAST||{done:[],trades:[]};
+// Finds the values that best balance one season's trades. Picks are fixed; production holds thin samples in place.
+const PICKS=[500,345,275,180],solved={};
+function solve(year){const Y=seasonRanks(year);if(!Y)return null;const key=[year,past.trades.length,cfg.qb,cfg.ppr,cfg.tep,cfg.n].join();if(solved[year]?.key==key)return solved[year];
+const list=past.trades.filter(t=>t[1]==year&&t[2]==(cfg.qb=='2'?1:0)),v=new Map(),prior=new Map(),n=new Map();
+const start=k=>{const m=P.find(x=>x.sid==k);if(m&&rookieYear(m)==year+1){const d=draftInfo(m);return d?draftValue(m,d.pick):300}return Y.by.get(k)?.v??150};
+list.forEach(t=>[...t[3],...t[4]].forEach(k=>{if(k[0]!='k'&&!prior.has(k)){prior.set(k,start(k));v.set(k,prior.get(k))}}));
+const val=k=>{if(k[0]!='k')return v.get(k);const[a,rd]=k.slice(1).split(':').map(Number);return (PICKS[rd-1]??50)*(1-.05*a)},pow=k=>Math.pow(val(k),PACK);
+for(let step=0;step<25;step++){const sum=new Map();n.clear();
+list.forEach(t=>[[t[3],t[4]],[t[4],t[3]]].forEach(([mine,theirs])=>{const other=theirs.reduce((a,k)=>a+pow(k),0),all=mine.reduce((a,k)=>a+pow(k),0);mine.forEach(k=>{if(k[0]=='k')return;const cur=v.get(k),implied=Math.min(1000,Math.max(cur*.4,Math.min(cur*2+100,Math.pow(Math.max(0,other-(all-pow(k))),1/PACK))));sum.set(k,(sum.get(k)||0)+implied);n.set(k,(n.get(k)||0)+1)})}));
+sum.forEach((total,k)=>v.set(k,.5*v.get(k)+.5*(6*prior.get(k)+total)/(6+n.get(k))))}
+return solved[year]={key,v,n}}
+const MIN_TRADES=5;
+function needYears(list,from=2009){const now=seasonNow(),base=new Set();if(past.trades.length)for(let y=now-5;y<now;y++)base.add(y);
+list.forEach(p=>{for(let y=Math.max(from,rookieYear(p));y<now;y++)base.add(y)});
+return [...new Set([...base].flatMap(y=>[y,y-1,y-2]))].filter(y=>y>=2009&&!yearStats[y])}
+function loadYears(years){if(careerBusy||careerFail||!years.length)return;careerBusy=true;let got=0;
+Promise.all(years.map(y=>api('stats/nfl/regular/'+y).then(d=>{yearStats[y]={raw:d};const el=$('#loading');if(el)el.textContent=`Loading past seasons (${++got} of ${years.length})…`}))).then(()=>{careerBusy=false;if(['player','values'].includes(tab()))draw()}).catch(()=>{careerBusy=false;careerFail=true;if(['player','values'].includes(tab()))draw()})}
+// Every player's score for one season, ranked the same way as today's formula
+function seasonRanks(y){const span=[y,y-1,y-2].filter(n=>n>=2009);if(span.some(n=>!yearStats[n]))return null;const Y=yearStats[y],key=cfg.qb+cfg.ppr+cfg.tep+cfg.n;if(Y.key==key)return Y;
+// same three-season blend and protections as today's formula, as of the end of season y
+const ids=new Set(span.slice(0,2).flatMap(n=>Object.keys(yearStats[n].raw)));
+const list=[...ids].flatMap(sid=>{const m=all[sid];if(!m||!POS.includes(m.position))return[];
+const years=span.map((n,i)=>[yearStats[n].raw[sid],[1,.6,.35][i]]).filter(([x])=>x?.gp);if(!years.length)return[];
+const born=Date.parse(m.birth_date),age=born?(Date.UTC(y,8,1)-born)/31557600000:(m.age||26)-(seasonNow()-y),wg=years.reduce((a,[x,w])=>a+w*x.gp,0),avg=f=>years.reduce((a,[x,w])=>a+w*(x[f]||0),0)/wg;
+let std=avg('pts_std'),rpg=avg('rec');
+const best=years.map(([x])=>x).filter(x=>x.gp>=6).sort((a,b)=>(b.pts_ppr||0)/b.gp-(a.pts_ppr||0)/a.gp)[0];
+if(best&&age<=29&&(best.pts_ppr||0)/best.gp>std+rpg){std=.4*std+.6*(best.pts_std||0)/best.gp;rpg=.4*rpg+.6*(best.rec||0)/best.gp}
+const good=years.map(([x])=>x).filter(x=>x.gp>=8&&(x.pts_ppr||0)/x.gp>=STARTER[m.position]),pro=good.length>=2?good.reduce((a,x)=>a+x.pts_ppr/x.gp,0)/good.length:0;
+const games=years.reduce((a,[x])=>a+x.gp,0),gp=yearStats[y].raw[sid]?.gp||0;return[{gp,sid,p:m.position,age,pro,games,base:std+(+cfg.ppr+(m.position=='TE'?+cfg.tep:0))*rpg,trust:Math.min(1,games/17)}]});
+const need={QB:slots.QB+slots.SUPER_FLEX,RB:slots.RB+slots.FLEX*.5,WR:slots.WR+slots.FLEX*.5,TE:slots.TE},rep={};
+POS.forEach(k=>{const g=list.filter(x=>x.p==k).map(x=>x.base*x.trust).sort((a,b)=>b-a);rep[k]=g[Math.min(g.length-1,Math.round(need[k]*teams*1.2))]||0});
+list.forEach(x=>{x.score=0;for(let k=0;k<4;k++){const proj=x.base*x.trust*curve(x.p,x.age+k)/(curve(x.p,x.age)||.2);x.score+=disc**k*(Math.max(0,proj-rep[x.p])+.12*proj)}if(x.p=='QB'&&cfg.qb=='2')x.score*=1.2});
+const elite=new Set(POS.flatMap(k=>list.filter(x=>x.p==k).sort((a,b)=>b.base*b.trust-a.base*a.trust).slice(0,OLD[k][1])));
+list.sort((a,b)=>b.score-a.score).forEach((x,i)=>x.v=Math.round(Math.max(ageCut(x,curveAt(i+1),elite),vetFloor(x))));Y.key=key;Y.by=new Map(list.map(x=>[x.sid,x]));return Y}
+// How much the age curve alone changes a player's worth between two ages
+const outlook=(pos,a)=>{let t=0;for(let k=0;k<4;k++)t+=disc**k*curve(pos,a+k);return t};
+function career(p,from=2009){const now=seasonNow(),first=Math.max(from,rookieYear(p)),age=y=>p.age-(now-y),pts=[],d=rookieYear(p)<from?null:draftInfo(p);let prior=d?draftValue(p,d.pick):null;
+if(prior!=null)pts.push({year:first,age:age(first)-.4,v:prior,label:`Drafted, pick ${d.pick}`,kind:'past',draft:true});
+const sid=String(p.sid),pre=solve(first-1),preN=pre?.n.get(sid)||0;
+if(preN>=MIN_TRADES){prior=Math.round(pre.v.get(sid));if(d)pts.shift();pts.unshift({year:first,age:age(first)-.4,v:prior,label:'Before his rookie season',kind:'past',trades:preN})}
+// Past seasons work backwards from today's value: worth more when younger, then up or down with how he scored that year
+const sc=+cfg.ppr+(p.p=='TE'?+cfg.tep:0),season_=y=>{const x=yearStats[y]?.raw[sid];return x?.gp?{gp:x.gp,ppg:((x.pts_std||0)+sc*(x.rec||0))/x.gp,use:((x.rec_tgt||0)+(x.rush_att||0)+(x.pass_att||0))/x.gp}:null};
+const cur=season_(now),base=cur?.gp>=6?cur:season_(now-1)||cur,ref=base?.ppg;
+for(let y=first;y<now;y++){const T=solve(y),count=T?.n.get(sid)||0;
+if(count>=MIN_TRADES){pts.push({year:y,age:age(y)+.5,v:Math.round(T.v.get(sid)),label:`After ${y}`,kind:'past',trades:count});continue}
+const x=season_(y);if(!x||!ref)continue;
+const younger=Math.min(1.8,outlook(p.p,age(y)+.5)/(outlook(p.p,p.age)||1));
+// a short season says little, and an elite young player holds his value through a down year
+const limit=r=>Math.max(.3,Math.min(1.35,r)),scoring=limit(x.ppg/ref),usage=x.use&&base.use?limit(x.use/base.use):scoring;
+// mostly scoring, partly how often the ball came his way; missed games take up to 20% off
+let made=(x.gp<6?.9:.7*scoring+.3*usage)*(x.gp<13?.8+.2*x.gp/13:1);if(age(y)<=25&&p.v>=750)made=Math.max(made,.85);
+let v=p.v*younger*made;
+// as a rookie, where he was drafted still counted
+if(y==first&&prior!=null)v=(v+prior)/2;
+pts.push({year:y,age:age(y)+.5,v:Math.round(Math.min(1000,v)),label:`After ${y}`,kind:'past'})}
+pts.push({year:now,age:p.age,v:Math.round(p.v),label:'Today',kind:'now'});
+const at=outlook(p.p,p.age)||1;for(let k=1;k<=4;k++){const v=Math.min(1000,p.v*outlook(p.p,p.age+k)/at*.93**Math.max(0,p.age+k-Math.max(p.age,OLD[p.p][0])));pts.push({year:now+k,age:p.age+k,v:Math.round(v),label:`Projected ${now+k}`,kind:'next'})}
+return pts}
+function careerBox(p){if(typeof p.age!='number')return '';const list=[p,...cmp.map(by).filter(x=>x&&x!=p)],missing=needYears(list);loadYears(missing);
+const picker=`<p><input list="allp" data-cmp placeholder="Compare with a player" aria-label="Compare with a player"> ${list.slice(1).map(x=>`<button data-uncmp="${x.id}">Remove ${esc(x.n)}</button>`).join(' ')}</p>`;
+const series=list.map(career),X=q=>q.year+(q.kind=='past'&&q.label.startsWith('After')?.5:0),xs=series.flat().map(X),lo=Math.min(...xs),span=Math.max(...xs)-lo||1,px=q=>40+550*(X(q)-lo)/span,py=v=>210-v/1000*195;
+const line=(pts,i,dash)=>`<polyline fill="none" stroke="${LINES[i]}" stroke-width="3" ${dash?'stroke-dasharray="7 6"':''} points="${pts.map(q=>`${px(q)},${py(q.v)}`).join(' ')}"/>`;
+const grid=[0,250,500,750,1000].map(v=>`<line x1="40" x2="590" y1="${py(v)}" y2="${py(v)}" stroke="var(--line)"/><text x="34" y="${py(v)+4}" text-anchor="end" fill="var(--mute)" font-size="11">${v}</text>`).join('');
+const ticks=[...new Set(series.flat().map(q=>Math.floor(X(q))))].sort((a,b)=>a-b).filter((v,i,a)=>v>=lo&&i%Math.ceil(a.length/10)==0).map(v=>`<text x="${40+550*(v-lo)/span}" y="228" text-anchor="middle" fill="var(--mute)" font-size="11">${v}</text>`).join('');
+const paths=series.map((pts,i)=>{const n=pts.findIndex(q=>q.kind=='now');return line(pts.slice(0,n+1),i)+line(pts.slice(n),i,true)+pts.map(q=>`<circle cx="${px(q)}" cy="${py(q.v)}" r="${q.kind=='now'?6:3.5}" fill="${LINES[i]}"/><circle cx="${px(q)}" cy="${py(q.v)}" r="11" fill="transparent" style="cursor:pointer" data-tip="${esc(list[i].n)} · ${q.kind=='now'?'Today':q.draft?q.label:q.year+(q.kind=='next'?' (projected)':'')}: ${q.v}${q.trades?' · from '+q.trades+' trades':''}"/>`).join('')}).join('');
+const note=missing.length?`<p><small>${careerFail?'Could not load past seasons from Sleeper.':'Loading past seasons…'}</small></p>`:'';
+const used=series[0].filter(q=>q.trades).map(q=>`${q.label.replace('After ','')}: ${q.trades}`);
+const tradeBar=used.length?`<p><small>Points for ${esc(p.n)} built from real trades (${used.join(', ')}).</small></p>`:'';
+return `${picker}${tradeBar}${note}<svg class="career" viewBox="0 0 612 235" style="width:100%;height:auto" role="img" aria-label="Career value">${grid}${ticks}${paths}</svg>
+<p>${list.map((x,i)=>`<span style="color:${LINES[i]}">●</span> ${esc(x.n)}`).join(' &nbsp; ')}</p>
+<div class="scroll"><table><tr><th>Player<th>${draftInfo(p)?'Drafted':'First season'}<th>Peak<th>Today<th>In 2 years<th>In 4 years</tr>${series.map((pts,i)=>{const past=pts.filter(q=>q.kind!='next'),next=pts.filter(q=>q.kind=='next');return `<tr><td>${esc(list[i].n)}<td>${past[0].v}<td>${Math.max(...past.map(q=>q.v))}<td>${Math.round(list[i].v)}<td>${next[1].v}<td>${next[3].v}</tr>`}).join('')}</table></div>
+<p><small>Solid line: a season with at least ${MIN_TRADES} past trades of him is priced from those trades; other seasons are estimated backwards from his value today, using how old he was, how he scored, how much he was used and how many games he missed. Dashed line: a rough projection from the age curve, which cannot foresee injuries or role changes.${draftInfo(p)?'':' To start the line on draft day, run the newest R script and load its stats file.'}</small></p>`}
+// Instant value label for the chart dots (hover, or tap on a phone)
+const tip=document.body.appendChild(document.createElement('div'));
+tip.style.cssText='position:fixed;display:none;z-index:50;pointer-events:none;white-space:nowrap;padding:6px 10px;border-radius:8px;background:#fff;color:#0d1120;font-size:13px;font-weight:600;box-shadow:0 4px 14px #0008';
+const showTip=e=>{const t=e.target.closest?.('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block';const c=t.getBoundingClientRect();tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,c.x+c.width/2-tip.offsetWidth/2))+'px';tip.style.top=Math.max(6,c.y-tip.offsetHeight-4)+'px'};
+document.addEventListener('pointerover',showTip);document.addEventListener('pointerdown',showTip);
+addEventListener('scroll',()=>tip.style.display='none',{passive:true});addEventListener('hashchange',()=>tip.style.display='none');
+V.player=()=>{const id=decodeURIComponent(location.hash.slice(8)),p=P.find(x=>String(x.sid)==id&&x.p!='PICK');if(!p)return '<p>Loading player…</p>';
+sel=p.id;const all=sorted().filter(x=>x.p!='PICK'),same=all.filter(x=>x.p==p.p),c=change(p,baseline());
+const row=adv.rows.find(c=>norm(c[0])==norm(p.n)&&c[1]==p.p);
+let stats='<p><small>No stats for him. Load fantasy_stats.csv on the Stats tab.</small></p>';
+if(row){const cols=adv.head.map((h,i)=>i).filter(i=>i>1&&!['ID','Team'].includes(adv.head[i])&&relevant(adv.head[i],p.p)&&row[i]!==''&&row[i]!=null);
+stats=`<div class="tilesstat">${cols.map(i=>`<div class="stat"><small>${esc(adv.head[i])}</small><strong>${esc(row[i])}</strong></div>`).join('')}</div>`}
+gp=row||[p.n,p.p];
+const owner=rosters?.length?rosters.findIndex(r=>r.includes(p.id)):-1,deals=trades.filter(t=>t.adds&&p.sid in t.adds).slice(0,5);
+return `<p><button id="back">Back</button> <input list="allp" data-jump placeholder="Go to another player" aria-label="Go to another player"><datalist id="allp">${all.map(x=>`<option value="${esc(x.n)} (${x.p})">`).join('')}</datalist></p>
+<div class="box"><h2>${esc(p.n)}${inj(p)}</h2><p>${p.p}${row?' · '+esc(row[adv.head.indexOf('Team')]||''):''} · age ${fmtAge(p.age)} · ${p.ppg??'-'} points a game</p>
+<p><strong class="bigv">${Math.round(p.v)}</strong> value · ${p.p}${same.indexOf(p)+1} · ${nth(all.indexOf(p)+1)} overall${c?` · ${signed(c)} since ${baseline().d}`:''}</p>
+${rosters?.some(r=>r.length)?`<p>${owner<0?'Free agent in your league.':owner==me?'On your roster.':'Rostered by '+tn(owner)+'.'}</p>`:''}
+<p><button data-calc="0:${p.id}">Add to trade side A</button> <button data-calc="1:${p.id}">Add to trade side B</button></p></div>
+
+<div class="box"><h3>Career value</h3>${careerBox(p)}</div>
+<div class="box"><h3>Season stats</h3>${stats}</div>
+${gameLog().replace('<button id="closelog">Close</button>','').replace(/<h3>.*?<\/h3>/,'<h3>Game log</h3>')}
+<div class="box"><h3>Your value</h3><p><label>My value <input type="number" id="myv" min="0" value="${Math.round(p.v)}" style="width:7em"></label> <button id="savev">Save</button> <button id="clearv">Use formula</button></p><p><label>Move to overall rank <input type="number" id="myr" min="1" value="${sorted().indexOf(p)+1}" style="width:6em"></label> <button id="mover">Move</button></p></div>
+<h3>Recent trades</h3>${deals.map(tradeCard).join('')||'<p><small>None collected yet. Use the Trade database tab.</small></p>'}`};
+const TABS={home:'Home',values:'Player values',trade:'Trade calculator',adv:'Stats',team:'My teams',trades:'Trade database',bhs:'Buy sell hold',rookies:'Rookie draft'};
+const tab=()=>location.hash.startsWith('#player-')?'player':TABS[location.hash.slice(1)]?location.hash.slice(1):'home';
+function draw(){$('#nav').innerHTML=tab()=='home'?'':Object.entries(TABS).map(([k,v])=>`<button data-t="${k}" class="${k==tab()?'on':''}">${v}</button>`).join('');$('#view').innerHTML=V[tab()]()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.t){location.hash=d.t;return}
+if(d.f)filt=d.f;if(d.a){apos=d.a;gp=null}if(d.uncmp){cmp=cmp.filter(x=>x!=+d.uncmp);draw();return}if(b.id=='back'){history.length>1?history.back():location.hash='values';return}if(d.calc){const[i,id]=d.calc.split(':');if(!sides.flat().includes(+id))sides[i].push(+id);location.hash='trade';return}if(d.g){const c=(location.hash=='#adv'?viewStats():adv).rows[+d.g],x=P.find(x=>norm(x.n)==norm(c[0])&&x.p==c[1]);if(x){location.hash='player-'+encodeURIComponent(x.sid);return}gp=c;draw();scrollTo(0,0);return}if(d.y)gy=d.y;if(b.id=='closelog')gp=null;if(d.s)acol=+d.s;if(b.id=='savev'||b.id=='clearv'){const x=by(sel),v=$('#myv').value;if(b.id=='clearv')delete own[x.sid];else if(v!==''&&+v>=0)own[x.sid]=Math.round(+v);save('wr-own2',own);compute()}if(b.id=='clearall'){if(!confirm('Erase every value you typed or moved? Back up first if you want to keep them.'))return;own={};save('wr-own2',own);compute()}
+if(b.id=='mover')moveTo(sel,+$('#myr').value);
+if(d.up){const id=+d.up,vis=visible(),j=vis.findIndex(x=>x.id==id)+(+d.by);if(vis[j]){moveTo(id,sorted().indexOf(vis[j])+1)}}
+if(b.id=='showpre'){showPre=!showPre;draw();return}if(b.id=='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({own,preseason:preOwn})],{type:'application/json'}));a.download='my-rankings.json';a.click();return}if(b.id=='reset'&&!busy){crawl={done:[],users:[],expanded:[],trades:[]};trades=[];found=0;save('wr-crawl',crawl)}if(b.id=='collect'){if(!busy)collect();return}if(b.id=='find'){const v=$('#su').value.trim();if(v)findLeagues(v);return}if(d.lg){sync(d.lg);return}if(d.p){sel=+d.p;draw();scrollTo(0,0);return}
+// A double click must not also vote on the next player
+if(d.k&&!(e.detail>1)){const[id,c]=d.k.split(':'),p=by(id),t=tally[p.sid]||={Buy:0,Hold:0,Sell:0},before=voteAdj(t);t[c]++;const diff=voteAdj(t)-before,was=Math.round(p.v);votes[p.sid]=(votes[p.sid]||0)+diff;if(own[p.sid]!=null)own[p.sid]+=diff;p.v=Math.min(1000,Math.max(5,p.v+diff));save('wr-tally',tally);save('wr-votes2',votes);save('wr-own2',own);
+lastVote=`Last vote: ${c} on ${esc(p.n)}. ${Math.round(p.v)==was?'Value stays '+was:'Value '+was+' → '+Math.round(p.v)}.`;trio=null}
+if(b.id=='next')trio=null;if(d.judge){const i=d.judge.lastIndexOf(':');judge(d.judge.slice(0,i),d.judge.slice(i+1))}if(d.unjudge)unjudge(d.unjudge);if(d.rk){rkPos=d.rk;draw();return}if(d.rkreset){rkEdit={};save('wr-rookies',rkEdit);draw();return}if(d.rank){rankBy=d.rank;draw();return}if(d.plan){plans[(names?.[me]??me)+'']=d.plan;save('wr-plan',plans);draw();return}if(d.card)openCard=openCard==d.card?'':d.card;if(d.offer){sides=d.offer.split('|').map(l=>l.split(',').map(Number));location.hash='trade'}if(d.time){const[i,id]=d.time.split(':');if(!sides.flat().includes(+id))sides[i].push(+id);draw();scrollTo(0,0);return}
+if(d.rm){const[i,id]=d.rm.split(':');sides[i]=sides[i].filter(x=>x!=id)}
+
+if(b.id=='imp'){const rows=$('#csv').value.trim().split('\n').map(l=>l.split(',').map(x=>x.trim())).filter(c=>c[0]&&POS.includes(c[1])&&+c[4]>0);
+if(synced){const m=Object.fromEntries(rows.map(c=>[c[0].toLowerCase(),c]));let hit=0;P.forEach(p=>{const c=m[p.n.toLowerCase()];if(c){hit++;p.v=+c[4];p.fixed=true;p.ppg=+c[5]||null;p.s=[6,7,8].map(i=>c[i]?+c[i]:null)}});draw();$('#msg').textContent=`Updated ${hit} players.`;return}}
+draw()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.rkv){const name=t.dataset.rkv;if(t.value==='')delete rkEdit[name];else rkEdit[name]={v:Math.min(1000,Math.max(0,Math.round(+t.value)))};save('wr-rookies',rkEdit);draw();return}if(t.dataset.pre){const x=by(t.dataset.pre);if(t.value===''){delete preOwn[x.sid];t.value=preValue(x)??''}else preOwn[x.sid]=t.value=Math.min(1000,Math.max(0,Math.round(+t.value)));save('wr-pre',preOwn);t.closest('tr').lastElementChild.innerHTML=stock(trend(x));return}if(t.id=='ayear'){ayear=t.value;gp=null;draw();return}if(t.dataset.cmp!=null){const x=P.find(x=>`${x.n} (${x.p})`==t.value);if(x&&x.id!=sel&&!cmp.includes(x.id)){cmp=[...cmp,x.id].slice(-3);draw()}return}if(t.dataset.jump!=null){const x=P.find(x=>`${x.n} (${x.p})`==t.value);if(x)location.hash='player-'+encodeURIComponent(x.sid);return}if(t.dataset.find){addAsset(t,true);return}if(t.dataset.val){const x=by(t.dataset.val);if(t.value===''){delete own[x.sid];compute();t.value=Math.round(by(t.dataset.val).v)}else{const v=Math.min(1000,Math.max(0,Math.round(+t.value)));x.v=own[x.sid]=v;t.value=v}save('wr-own2',own);record();const cell=t.closest('tr')?.lastElementChild;if(cell)cell.innerHTML=stock(trend(x));return}if(t.id=='impown'){t.files[0]?.text().then(x=>{try{const d=JSON.parse(x);own=d.own||d;save('wr-own2',own);if(d.preseason){preOwn=d.preseason;save('wr-pre',preOwn)}compute();draw()}catch(e){status='That file is not a rankings backup.';draw()}});return}if(t.dataset.cfg){cfg[t.dataset.cfg]=t.value;save('wr-cfg',cfg);compute();trio=null;draw();return}if(t.id=='advf'){Promise.all([...t.files].map(f=>f.text())).then(all=>{all.map(parseCsv).forEach(f=>{if(f.head.includes('Week'))logs=f;else{adv=f;gp=null;save('wr-stats',adv)}});draw()});return}if(t.id=='fmt')fmt=t.value;else if(t.dataset.add&&t.value){const id=+t.value;if(!sides.flat().includes(id))sides[t.dataset.add].push(id)}else if(t.id=='me')me=+t.value;else if(t.id=='addr'&&t.value)rosters[me].push(+t.value);else return;draw()});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset.find){e.preventDefault();if(!addAsset(e.target,false)&&e.target.value)e.target.select();return}if(e.key=='Enter'&&e.target.dataset.val){const all=[...document.querySelectorAll('input[data-val]')];all[all.indexOf(e.target)+1]?.focus()}});
+document.addEventListener('input',e=>{if(e.target.id=='aq'){aq=e.target.value;draw();const i=$('#aq');i.focus();i.setSelectionRange(aq.length,aq.length);return}if(e.target.id=='tq'){tq=e.target.value;$('#tl').innerHTML=tradeList();return}if(e.target.id=='q'){q=e.target.value;draw();const i=$('#q');i.focus();i.setSelectionRange(q.length,q.length)}});
+addEventListener('hashchange',()=>{gp=null;gy='';draw();if(typeof scrollTo=='function')scrollTo(0,0)});rosters=[];const saved=load('wr-league',null);if(saved)user=saved.user;sync(saved?.id||null);
+</script></body></html>
