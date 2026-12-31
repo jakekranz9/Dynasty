@@ -1,0 +1,36 @@
+name: Update stats and publish site
+on:
+  schedule:
+    - cron: "0 12 * * *"   # daily at 12:00 UTC
+  workflow_dispatch:        # lets you run it by hand
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - run: Rscript -e 'install.packages(c("nflreadr", "dplyr", "readr", "jsonlite"))'
+      - run: Rscript build_fantasy_stats.R
+      - uses: actions/cache@v4   # keeps the trades gathered on earlier days
+        with:
+          path: trade_history.js
+          key: trades-${{ github.run_id }}
+          restore-keys: trades-
+      - run: Rscript build_trade_history.R
+        env:
+          SLEEPER_USER: ${{ vars.SLEEPER_USER }}
+        if: vars.SLEEPER_USER != ''
+      - run: mkdir site && cp DynastyIQ.html site/index.html && cp fantasy_stats.csv game_logs.csv draft_picks.js stats_history.js site/ && if [ -f trade_history.js ]; then cp trade_history.js site/; fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
