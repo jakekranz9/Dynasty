@@ -28,7 +28,8 @@ jobs:
       - run: Rscript build_trade_history.R
         env:
           SLEEPER_USER: ${{ vars.SLEEPER_USER }}
-        if: vars.SLEEPER_USER != ''
+        # collecting trades is slow, so uploads skip it; the daily and manual runs do it
+        if: vars.SLEEPER_USER != '' && github.event_name != 'push'
       - run: mkdir site && cp DynastyIQ.html site/index.html && cp fantasy_stats.csv game_logs.csv draft_picks.js stats_history.js site/ && if [ -f trade_history.js ]; then cp trade_history.js site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
