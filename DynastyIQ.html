@@ -460,8 +460,11 @@ const pastCard=([id,year,sf,a,b])=>`<div class="box" style="margin-bottom:8px"><
 function tradeList(){const want=tq.toLowerCase(),shape=sf=>fmt=='All'||(fmt=='Superflex')==!!sf,has=keys=>!want||keys.some(k=>pname(k).toLowerCase().includes(want));
 const live=trades.filter(t=>shape(t.sf)&&has(Object.keys(t.adds||{}))),seen=new Set(trades.map(t=>t.transaction_id));
 const shared=past.trades.filter(t=>!seen.has(t[0])&&shape(t[2])&&has([...t[3],...t[4]])).sort((a,b)=>b[1]-a[1]),total=live.length+shared.length;
+// Trades you can vote on come first, using your own fuller copy of the card when you have one
+const open=shared.length+live.length?past.trades.filter(t=>tradeSides(t)&&shape(t[2])&&has([...t[3],...t[4]])):[],openIds=new Set(open.map(t=>t[0])),mineById=new Map(live.map(t=>[t.transaction_id,t]));
+const cards=[...open.map(t=>mineById.has(t[0])?tradeCard(mineById.get(t[0])):pastCard(t)),...live.filter(t=>!openIds.has(t.transaction_id)).map(tradeCard),...shared.filter(t=>!openIds.has(t[0])).map(pastCard)];
 if(!total)return `<p>${trades.length||past.trades.length?'No trades match.':'No trades to show yet.'}</p>`;
-return `<p><small>${total} trades. Showing the newest 40.${live.length?' Early, mid or late is an estimate from the original team\'s record, points and roster.':''}${OWNER&&live.some(t=>!t.lid)?' Older saved trades have no team details; press Start over to collect them again.':''}</small></p>`+live.slice(0,40).map(tradeCard).join('')+shared.slice(0,Math.max(0,40-live.length)).map(pastCard).join('')}
+return `<p><small>${total} trades. Showing the newest 40.${live.length?' Early, mid or late is an estimate from the original team\'s record, points and roster.':''}${OWNER&&live.some(t=>!t.lid)?' Older saved trades have no team details; press Start over to collect them again.':''}</small></p>`+(open.length?'':'<p>No trades from this season are open for voting yet.</p>')+cards.slice(0,40).join('')}
 V.bhs=()=>V.ktc();
 // What a player is worth in next year's picks. From a mid 1st up, other packages of equal value are listed too.
 function pickWorth(v){const year=yrNow+1,list=P.filter(x=>x.p=='PICK'&&x.sid.startsWith(`pick:${year} `)).sort((a,b)=>b.v-a.v);if(!list.length)return '';
