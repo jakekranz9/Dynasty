@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write   # lets the weekly value record be saved in the repository
   pages: write
   id-token: write
 jobs:
@@ -31,6 +31,26 @@ jobs:
         # collecting trades is slow, so uploads skip it; the daily and manual runs do it
         if: vars.SLEEPER_USER != '' && github.event_name != 'push'
       - run: mkdir site && cp DynastyIQ.html site/index.html && cp fantasy_stats.csv game_logs.csv draft_picks.js stats_history.js site/ && if [ -f trade_history.js ]; then cp trade_history.js site/; fi
+      - uses: actions/setup-python@v5
+        continue-on-error: true
+        with:
+          python-version: '3.12'
+      - name: Record player values once a week
+        continue-on-error: true   # the site still updates if this fails
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+          python snapshot_values.py site
+      - name: Save the value record
+        continue-on-error: true
+        run: |
+          if [ -f value_history.js ]; then
+            cp value_history.js site/
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add value_history.js
+            git diff --cached --quiet || (git commit -m "Record player values" && git pull --rebase && git push)
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
